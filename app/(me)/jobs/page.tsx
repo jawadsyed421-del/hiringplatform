@@ -1,0 +1,44 @@
+import Link from "next/link";
+import { MatchSpectrum } from "@/components/match-spectrum";
+import { PageTitle } from "@/components/page-title";
+import { ScoreRing } from "@/components/score-ring";
+import { panel } from "@/components/ui";
+import { jobs, scored } from "@/lib/db/queries";
+import { myRecord } from "@/lib/me";
+
+const modes = ["All", "Remote", "Hybrid", "Onsite"];
+
+export default async function Jobs({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const { v, c } = await myRecord();
+  const mode = (await searchParams).mode;
+  const list = scored(c, await jobs(v.company_id)).filter((m) => !mode || mode === "All" || m.job.work_mode === mode);
+  return (
+    <>
+      <PageTitle title="Jobs" intro="Found for you automatically and sorted by how well your resume matches. Hover the bar to see what each job asks for and where your resume shows it." />
+      <nav aria-label="Work mode" className="mb-6 flex flex-wrap gap-2">
+        {modes.map((m) => {
+          const on = (mode ?? "All") === m;
+          return <Link key={m} href={m === "All" ? "/jobs" : `/jobs?mode=${m}`} aria-current={on ? "true" : undefined}
+            className={`rounded-full border px-4 py-2 font-semibold ${on ? "border-ink bg-ink text-white" : "border-rule bg-surface hover:border-ink"}`}>{m}</Link>;
+        })}
+      </nav>
+      {list.length === 0 && <p className={`${panel} p-6`}>No jobs for this filter. Choose All.</p>}
+      <ul className="space-y-3">
+        {list.map(({ job, reqs, score }) => (
+          <li key={job.id} className={`${panel} grid items-center gap-5 p-5 md:grid-cols-[auto_1.2fr_1fr_auto]`}>
+            <ScoreRing score={score} size={56} />
+            <div className="min-w-0">
+              <Link href={`/jobs/${job.id}`} className="text-read font-bold hover:underline">{job.title}</Link>
+              <p className="text-slate">{[job.employer, job.location, job.work_mode, job.pay].filter(Boolean).join(", ")}</p>
+            </div>
+            <MatchSpectrum reqs={reqs} />
+            <Link href={`/jobs/${job.id}`} className="rounded-full bg-ink px-4 py-2 text-center font-semibold text-white hover:bg-black">Open</Link>
+          </li>
+        ))}
+      </ul>
+      {list.some((m) => m.job.source === "Adzuna") && (
+        <p className="mt-8 text-slate">Real job listings by <a href="https://www.adzuna.com" target="_blank" rel="noreferrer" className="font-semibold underline">Adzuna</a>.</p>
+      )}
+    </>
+  );
+}

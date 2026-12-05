@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { PageTitle } from "@/components/page-title";
+import { ReadyList } from "@/components/ready-list";
+import { readyJobs } from "@/lib/auto/ready";
+import { StatusSelect } from "@/components/status-select";
+import { panel } from "@/components/ui";
+import { applications } from "@/lib/db/queries";
+import { myRecord } from "@/lib/me";
+
+export default async function Applications() {
+  const { v, c } = await myRecord();
+  const [apps, ready] = await Promise.all([applications({ company_id: v.company_id, candidate_id: c.id }), readyJobs(c, v.company_id)]);
+  return (
+    <>
+      <PageTitle title="Applications" intro="We find jobs and tailor your resume for each. You approve, the company form opens, the Chrome helper fills it, and you press Submit." />
+      <h2 className="mb-4 text-section font-bold">Ready to approve</h2>
+      {ready.length === 0
+        ? <p className={`${panel} mb-10 p-6 text-slate`}>Nothing waiting. New matches appear here after each automatic search.</p>
+        : <div className="mb-10"><ReadyList items={ready} /></div>}
+      <h2 className="mb-4 text-section font-bold">Applied</h2>
+      {apps.length === 0 ? (
+        <div className={`${panel} p-8`}>
+          <p className="text-read">No applications yet.</p>
+          <p className="text-slate">Approve a job above, or open any job, tailor your resume and click Log as applied.</p>
+          <Link href="/jobs" className="mt-4 inline-block font-semibold underline">Find a job</Link>
+        </div>
+      ) : (
+        <div className={`${panel} overflow-x-auto`}>
+          <table>
+            <thead><tr><th>Job</th><th>Company</th><th>Applied</th><th>Resume</th><th>Status</th></tr></thead>
+            <tbody>
+              {apps.map((a) => (
+                <tr key={a.id}>
+                  <td><Link href={`/jobs/${a.job_id}`} className="font-semibold hover:underline">{a.job}</Link></td>
+                  <td>{a.employer}</td>
+                  <td className="num">{a.applied_on}</td>
+                  <td>{a.resume ? <a className="font-semibold text-signal underline" href={`/api/resume/${a.resume}?format=pdf`}>PDF</a> : <span className="text-slate">Master resume</span>}</td>
+                  <td><StatusSelect id={a.id} value={a.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}

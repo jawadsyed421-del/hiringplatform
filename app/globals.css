@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-paper: #F5F8F5;
+  --color-surface: #FFFFFF;
+  --color-ink: #14181A;
+  --color-slate: #5B6661;
+  --color-rule: #E3E9E4;
+  --color-signal: #15803D;
+  --color-brand: #22C55E;
+  --color-mint: #DCFCE7;
+  --color-glow: #86EFAC;
+  --color-marigold: #D97706;
+  --color-brick: #DC2626;
+  --color-white: #FFFFFF;
+  --color-black: #000000;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --text-meta: 12px; --text-meta--line-height: 16px;
+  --text-body: 14px; --text-body--line-height: 20px;
+  --text-read: 16px; --text-read--line-height: 26px;
+  --text-section: 20px; --text-section--line-height: 28px;
+  --text-page: 32px; --text-page--line-height: 38px;
+  --text-score: 40px; --text-score--line-height: 44px;
+  --text-hero: clamp(40px, 6vw, 72px); --text-hero--line-height: 1.02;
+  --radius-control: 12px;
+  --radius-panel: 20px;
+  --shadow-pop: 0 8px 30px rgb(20 24 26 / 0.10);
+  --shadow-card: 0 1px 2px rgb(20 24 26 / 0.04), 0 6px 24px rgb(21 128 61 / 0.06);
+}
+
+html, body { overflow-x: clip; }
+body { background: var(--color-paper); color: var(--color-ink); font-size: 14px; line-height: 20px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -0.025em; }
+:focus-visible { outline: 2px solid var(--color-signal); outline-offset: 2px; }
+a { text-underline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* The soft green light behind heroes and page headers. */
+.glow { position: relative; isolation: isolate; }
+.glow::before {
+  content: ""; position: absolute; inset: -160px 0 auto; height: 760px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side at 22% 50%, rgb(134 239 172 / 0.45), transparent),
+              radial-gradient(closest-side at 85% 40%, rgb(34 197 94 / 0.20), transparent);
+  filter: blur(20px);
+}
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--color-surface); }
+th { position: sticky; top: 0; background: var(--color-surface); text-align: left; font-weight: 600; color: var(--color-slate); }
+th, td { height: 48px; padding: 0 14px; border-bottom: 1px solid var(--color-rule); white-space: nowrap; }
+tbody tr:hover { background: var(--color-paper); }
+tbody tr:last-child td { border-bottom: 0; }
+
+/* Partial segments are striped so colour is not the only signal. */
+.seg-proven { background: var(--color-brand); border-radius: 999px; }
+.seg-partial { border-radius: 999px; background: repeating-linear-gradient(135deg, var(--color-marigold) 0 4px, var(--color-surface) 4px 6px); box-shadow: inset 0 0 0 1px var(--color-marigold); }
+.seg-missing { border-radius: 999px; background: var(--color-surface); box-shadow: inset 0 0 0 1px #B8C2BC; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

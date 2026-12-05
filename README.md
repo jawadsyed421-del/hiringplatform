@@ -1,0 +1,52 @@
+# Bench Board
+
+A job portal demo that runs on your computer. Candidates sign up themselves; admin and super admin have their own separate sign-in.
+
+## Start it
+1. `npm install` (first time only)
+2. `npm run dev`
+3. Open http://localhost:3000
+
+Data is kept in the `.data` folder. To start over, stop the app and delete `.data/db`.
+
+## Three separate areas
+- Candidates: http://localhost:3000/register, then /login. Each candidate only ever sees their own resume, matches, applications and practice.
+- Admin: http://localhost:3000/admin. Sees all candidates, applications and jobs, and adds jobs.
+- Super admin: http://localhost:3000/super-admin. Sees every company, account count and AI use.
+
+Each area has its own sign-in cookie, so being signed in as a candidate never opens admin pages.
+
+## Admin and super admin sign-in
+Put these in `.env.local` (never in a chat), then restart the app:
+```
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
+SUPER_ADMIN_EMAIL=
+SUPER_ADMIN_PASSWORD=
+```
+
+## Show the demo
+1. Register, then drag your resume onto the upload box (PDF or Word). Check the fields marked "Check this", then save.
+2. The app now works on its own in the background: it searches jobs, reads what each asks for, scores them against the resume and tailors a resume for the 5 best. Home shows its progress.
+3. Applications, Ready to approve: click Approve and apply. The company page opens, the Chrome helper fills the form, the student presses Submit.
+4. On a job page, Raise your match: the student adds skills they really have; the score goes up.
+5. Interview prep: pick a waiting job to get tips for that company and 8 questions. Answer by typing or microphone (Chrome).
+
+## Real jobs (Adzuna)
+Without a key the app uses sample jobs. For real ones, get a free key at https://developer.adzuna.com and fill `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and `ADZUNA_COUNTRY` (for example us, ca, gb, in) in `.env.local`, then restart. Only the job title, top skills and city are sent to Adzuna.
+
+## Load the Chrome extension
+1. `npm run build:extension`
+2. In Chrome open `chrome://extensions` and turn on Developer mode.
+3. Click Load unpacked and choose the `extension/dist` folder.
+4. In the app open Settings, click Create extension code, and paste it into the extension.
+
+## Keys (`.env.local`)
+Never paste keys into a chat or commit them.
+- AI: `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`. To switch provider, change these four lines only.
+- Supabase: used later. `npm run db:setup` also needs the certificate saved as `supabase/ca.crt`.
+
+NVIDIA's free key is for testing. Do not send real candidate data through free or trial AI endpoints.
+
+## Checks
+`npm test` runs the tests. `LIVE_AI=1 npx vitest run tests/live.test.ts` calls the real AI with made-up data.
