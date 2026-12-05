@@ -8,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const v = await requireViewer("admin");
   return (
     <>
-      <TopNav items={items} home="/admin" who={`Admin: ${v.email}`} signOut={signOut.bind(null, "admin")} />
+      <TopNav items={items} home="/admin" who={`Admin: ${v.email.replace(/@admin.staff.local$/, "")}`} signOut={signOut.bind(null, "admin")} />
       <main className="glow mx-auto max-w-6xl px-5 py-8">{children}</main>
     </>
   );

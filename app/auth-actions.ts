@@ -77,20 +77,22 @@ export async function staffSignIn(area: "admin" | "super", _: FormState, form: F
   const s = STAFF[area];
   const wantEmail = (process.env[s.email] ?? "").trim().toLowerCase();
   const wantPassword = process.env[s.password] ?? "";
-  if (!wantEmail || !wantPassword) return { error: `Add ${s.email} and ${s.password} to .env.local, then restart the app.` };
+  if (!wantEmail || !wantPassword) return { error: `Add ${s.email} (an email or a username) and ${s.password} to .env.local, then restart the app.` };
   const { email, password } = SignIn.parse(Object.fromEntries(form));
   if (tooMany(`${area}:${email}`)) return { error: "Too many tries. Wait 15 minutes and try again." };
   // Check both so the time taken does not reveal which one was wrong.
   const emailOk = sameSecret(email, wantEmail);
   const passwordOk = sameSecret(password, wantPassword);
-  if (!emailOk || !passwordOk) return WRONG;
+  if (!emailOk || !passwordOk) return { error: "Username or password is wrong." };
   tries.delete(`${area}:${email}`);
-  const [existing] = await q<{ id: string; role: string }>("select id, role from users where email=$1", [email]);
-  if (existing && existing.role !== s.role) return { error: "That email is already used by a different kind of account." };
+  // A plain username is stored as username@<area>.staff.local, because every account row needs an email-shaped id.
+  const login = email.includes("@") ? email : `${email}@${area}.staff.local`;
+  const [existing] = await q<{ id: string; role: string }>("select id, role from users where email=$1", [login]);
+  if (existing && existing.role !== s.role) return { error: "That login is already used by a different kind of account." };
   let id = existing?.id;
   if (!id) {
     id = randomUUID();
-    await q("insert into users (id,company_id,role,full_name,email) values ($1,$2,$3,$4,$5)", [id, await companyId(s.company), s.role, s.name, email]);
+    await q("insert into users (id,company_id,role,full_name,email) values ($1,$2,$3,$4,$5)", [id, await companyId(s.company), s.role, s.name, login]);
   }
   await startSession(area, id);
   redirect(s.home);

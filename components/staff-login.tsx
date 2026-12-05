@@ -13,11 +13,11 @@ export async function StaffLogin({ area }: { area: "admin" | "super" }) {
       aside={<div className="max-w-md"><p className="text-hero font-extrabold">{name}</p><p className="mt-6 text-read text-slate">This sign-in is separate from candidate accounts. A candidate session never opens this area.</p></div>}>
       {(await staffConfigured(area)) ? (
         <AuthForm action={staffSignIn.bind(null, area)} submit="Sign in" busyText="Signing in" fields={[
-          { name: "email", label: "Email", type: "email", autoComplete: "username" },
+          { name: "email", label: "Username or email", autoComplete: "username" },
           { name: "password", label: "Password", type: "password", autoComplete: "current-password" },
         ]} />
       ) : (
-        <p className="rounded-control bg-marigold/10 p-4">Not set up yet. Add {keys} to the .env.local file, then restart the app.</p>
+        <p className="rounded-control bg-marigold/10 p-4">Not set up yet. Add {keys} to the .env.local file (the first can be a username or an email), then restart the app.</p>
       )}
     </AuthShell>
   );
