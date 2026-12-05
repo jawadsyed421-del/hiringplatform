@@ -1,9 +1,9 @@
 -- Local demo only. On Supabase, Supabase Auth stores passwords and sessions instead.
-create table local_credentials (
+create table if not exists local_credentials (
   user_id uuid primary key references users on delete cascade,
   password_hash text not null
 );
-create table local_sessions (
+create table if not exists local_sessions (
   token_hash text primary key,
   user_id uuid not null references users on delete cascade,
   area text not null,

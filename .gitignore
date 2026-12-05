@@ -5,5 +5,4 @@ node_modules
 next-env.d.ts
 .data
 extension/dist
-supabase/ca.crt
 *.pem

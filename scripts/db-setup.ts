@@ -1,25 +1,33 @@
-// One-time setup of an EMPTY Supabase database: tables, security rules, made-up data, isolation check.
-import { existsSync, readFileSync } from "node:fs";
+// Supabase setup. Empty database: tables, security rules, made-up data, isolation check.
+import { readFileSync } from "node:fs";
 import pg from "pg";
+import { supabaseCa } from "../lib/db/local.ts";
 import { seed } from "./seed.ts";
 
 process.loadEnvFile(".env.local");
-const CA = "supabase/ca.crt";
-if (!existsSync(CA)) {
-  console.error(`Missing ${CA}. In Supabase: Database settings, SSL Configuration, Download certificate.`);
-  process.exit(1);
-}
 const url = new URL(process.env.DATABASE_URL!);
 url.searchParams.delete("sslmode"); // so the certificate below is used and verified
-const db = new pg.Client({ connectionString: url.toString(), ssl: { ca: readFileSync(CA, "utf8") } });
+const db = new pg.Client({ connectionString: url.toString(), ssl: { ca: supabaseCa() } });
 await db.connect();
 try {
+  const LOGIN = readFileSync("supabase/local-auth.sql", "utf8") +
+    // Login tables: only the server may read them. Security on and no rules, so the public Supabase API sees nothing.
+    "\nalter table local_credentials enable row level security; alter table local_sessions enable row level security;";
   const existing = await db.query("select count(*)::int n from pg_tables where schemaname='public'");
-  if (existing.rows[0].n > 0) throw new Error("This database already has tables, so nothing was changed.");
+  if (existing.rows[0].n > 0) {
+    // Set up before: only add what is new. Both files are safe to run again; no data is removed.
+    await db.query("begin");
+    await db.query(readFileSync("supabase/migrations/0002_auto_apply.sql", "utf8"));
+    await db.query(LOGIN);
+    await db.query("commit");
+    console.log("Database was already set up. Added the newer parts (automatic job search and login tables). Nothing was removed.");
+    process.exit(0);
+  }
 
   await db.query("begin");
   await db.query(readFileSync("supabase/migrations/0001_schema.sql", "utf8"));
   await db.query(readFileSync("supabase/migrations/0002_auto_apply.sql", "utf8"));
+  await db.query(LOGIN);
   await seed(db);
 
   // Every signed-in user must see only their own company. Simulates each login inside the same transaction.
@@ -30,7 +38,7 @@ try {
       [JSON.stringify({ sub: p.id, role: "authenticated" }), p.id]);
     await db.query("set local role authenticated");
     for (const t of tables) {
-      if (t === "job_queue") continue; // server only
+      if (["job_queue", "local_credentials", "local_sessions"].includes(t)) continue; // server only
       const leak = await db.query(`select count(*)::int n from ${t} where company_id <> $1`, [p.company_id]);
       if (leak.rows[0].n !== 0) throw new Error(`Isolation failed on ${t}`);
     }

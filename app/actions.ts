@@ -2,13 +2,15 @@
 // Candidate actions. Every one reads the signed-in candidate from the cookie and touches only their own rows.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { generateJSON } from "@/lib/ai";
 import { parsePrompt } from "@/lib/ai/prompts/parse.v1";
 import { requireCandidate, requireViewer } from "@/lib/auth";
-import { q } from "@/lib/db/local";
+import { onSupabase, q } from "@/lib/db/local";
 import { audit, logApplication, logUsage, saveJob } from "@/lib/db/queries";
 import { readNeeds } from "@/lib/jobs-needs";
 import { doubtfulFields, ParsedResume, Profile, toProfile } from "@/lib/profile/schema";
@@ -24,6 +26,9 @@ const message = (e: unknown) => {
   return e instanceof Error ? e.message : "Something failed. Try again.";
 };
 
+/** Online the disk is read-only apart from the temp folder, so the original file is only kept for a short while there. */
+const UPLOADS = onSupabase() ? join(tmpdir(), "uploads") : ".data/uploads";
+
 export type Parsed =
   | { error: string }
   | { text: string; file: string; flags: string[]; fields: Record<"name" | "title" | "email" | "phone" | "location" | "linkedin", string>; profile: Profile };
@@ -37,8 +42,8 @@ export async function parseResume(_: Parsed | null, form: FormData): Promise<Par
     if (!/\.(pdf|docx)$/i.test(file.name)) throw new Error("Upload a PDF or DOCX file.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const stored = `${randomUUID()}.${file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx"}`;
-    mkdirSync(".data/uploads", { recursive: true });
-    writeFileSync(`.data/uploads/${stored}`, bytes);
+    mkdirSync(UPLOADS, { recursive: true });
+    writeFileSync(join(UPLOADS, stored), bytes);
     const text = await readResume(file.name, bytes);
     const p = await generateJSON("resume", ParsedResume, parsePrompt(text), (u) => logUsage(v, "parse", u));
     return {
@@ -69,7 +74,7 @@ export async function saveProfile(form: FormData) {
      values ($1,$2,(select coalesce(max(version),0)+1 from candidate_profiles where candidate_id=$2),$3)`,
     [v.company_id, v.candidateId, JSON.stringify(profile)]);
   const file = get("file").replace(/[^a-z0-9.-]/gi, "");
-  if (file) await q("insert into resume_files (company_id,candidate_id,storage_path) values ($1,$2,$3)", [v.company_id, v.candidateId, `.data/uploads/${file}`]);
+  if (file) await q("insert into resume_files (company_id,candidate_id,storage_path) values ($1,$2,$3)", [v.company_id, v.candidateId, join(UPLOADS, file)]);
   await audit(v, "update", "candidates", v.candidateId);
   // A new resume means new matches: search, score and tailor again in the background.
   after(() => findJobs(v, true));

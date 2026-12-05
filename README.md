@@ -44,7 +44,13 @@ Without a key the app uses sample jobs. For real ones, get a free key at https:/
 ## Keys (`.env.local`)
 Never paste keys into a chat or commit them.
 - AI: `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`. To switch provider, change these four lines only.
-- Supabase: used later. `npm run db:setup` also needs the certificate saved as `supabase/ca.crt`.
+- Supabase: on this computer the app keeps its data in `.data/`. On Vercel it always uses Supabase (`DATABASE_URL`).
+
+## Putting it online (Vercel)
+Vercel's disk is read-only and wiped often, so the online app keeps its data in Supabase.
+1. Supabase: Database settings, SSL Configuration, Download certificate. Save it as `supabase/ca.crt` and commit it (it is public, not a secret).
+2. Put the Transaction pooler connection string (port 6543) in `DATABASE_URL` in `.env.local`, then run `npm run db:setup` once. Running it again is safe: it only adds what is new.
+3. Vercel: Project, Settings, Environment Variables. Add `DATABASE_URL`, the four `AI_` keys, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, and the `ADZUNA_` keys if you have them. Then Redeploy.
 
 NVIDIA's free key is for testing. Do not send real candidate data through free or trial AI endpoints.
 
