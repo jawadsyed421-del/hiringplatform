@@ -26,7 +26,8 @@ export function FinderStatus({ run, ready }: { run: Run | null; ready: number })
         {running && <><p className="font-bold">{p!.step}</p><p className="text-slate">Working in the background. You can leave this page; we keep going.</p></>}
         {run?.status === "done" && <>
           <p className="font-bold">{ready > 0 ? `${ready} job${ready === 1 ? "" : "s"} ready for you to approve` : "Search finished"}</p>
-          <p className="text-slate">{p!.real ? `Found ${p!.found} new jobs, ${p!.matched} match your resume, tailored ${p!.tailored} resumes.` : `Using sample jobs: ${p!.matched} match your resume, tailored ${p!.tailored} resumes. Real jobs appear once the Adzuna key is added.`}</p>
+          <p className="text-slate">{p!.real ? `Found ${p!.found} new jobs, ${p!.matched} match your resume, tailored ${p!.tailored} resumes.` : `No new jobs fit your title right now, so we used the jobs already here: ${p!.matched} match your resume, tailored ${p!.tailored} resumes.`}
+            {(p!.more ?? 0) > 0 && ` ${p!.more} more job${p!.more === 1 ? " is" : "s are"} still being read; they are added the next time you open this page.`}</p>
         </>}
         {run?.status === "failed" && <><p className="font-bold text-brick">The search stopped</p><p className="text-slate">{p!.error}</p></>}
       </div>

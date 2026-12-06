@@ -8,6 +8,9 @@ import { myRecord } from "@/lib/me";
 
 const modes = ["All", "Remote", "Hybrid", "Onsite"];
 
+/** Jobs from the live feeds link to the company's real application page; sample jobs do not. */
+const REAL = /^https:\/\/(boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com|www\.adzuna\.)/;
+
 export default async function Jobs({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
   const { v, c } = await myRecord();
   const mode = (await searchParams).mode;
@@ -36,8 +39,8 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ m
           </li>
         ))}
       </ul>
-      {list.some((m) => m.job.source === "Adzuna") && (
-        <p className="mt-8 text-slate">Real job listings by <a href="https://www.adzuna.com" target="_blank" rel="noreferrer" className="font-semibold underline">Adzuna</a>.</p>
+      {list.some((m) => REAL.test(m.job.apply_url ?? "")) && (
+        <p className="mt-8 text-slate">Real jobs from companies&apos; own career pages{list.some((m) => m.job.source === "Adzuna") && <>, and from <a href="https://www.adzuna.com" target="_blank" rel="noreferrer" className="font-semibold underline">Adzuna</a></>}. You always apply on the company&apos;s own site.</p>
       )}
     </>
   );

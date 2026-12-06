@@ -32,8 +32,10 @@ SUPER_ADMIN_PASSWORD=
 4. On a job page, Raise your match: the student adds skills they really have; the score goes up.
 5. Interview prep: pick a waiting job to get tips for that company and 8 questions. Answer by typing or microphone (Chrome).
 
-## Real jobs (Adzuna)
-Without a key the app uses sample jobs. For real ones, get a free key at https://developer.adzuna.com and fill `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and `ADZUNA_COUNTRY` (for example us, ca, gb, in) in `.env.local`, then restart. Only the job title, top skills and city are sent to Adzuna.
+## Real jobs
+- **Company career pages (no key needed).** Greenhouse, Lever and Ashby publish free official lists of every open job at the companies that use them. The app reads these for about 50 companies (Stripe, Airbnb, OpenAI, Notion, Spotify, Datadog and others), picks the jobs that fit each student's title, skills and country, and links straight to the company's own application page. Nothing about the student is sent. Add more companies with `JOB_BOARDS` (see `.env.example`).
+- **Adzuna (optional).** Get a free key at https://developer.adzuna.com and fill `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` and `ADZUNA_COUNTRY` (for example us, ca, gb, in) in `.env.local`, then restart. Only the job title, top skills and city are sent to Adzuna.
+- The automatic search stays inside the 5-minute limit of online servers: it reads job ads for about 2.5 minutes, then scores and tailors; jobs not read yet are picked up on the student's next visit.
 
 ## Load the Chrome extension
 1. `npm run build:extension`

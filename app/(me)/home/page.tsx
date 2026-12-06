@@ -11,6 +11,9 @@ import { q } from "@/lib/db/local";
 import { applications, jobs, scored } from "@/lib/db/queries";
 import { myRecord } from "@/lib/me";
 
+/** The automatic job search keeps running after this page answers; online servers stop it after this many seconds. */
+export const maxDuration = 300;
+
 export default async function Home() {
   const { v, c } = await myRecord();
   const [list, apps, [prep]] = await Promise.all([
