@@ -10,17 +10,23 @@ import { AppliedNote, EmailPanel, ReplyAlerts, keepRepliesFresh } from "@/compon
 
 export const maxDuration = 60; // reading new replies runs after the page has answered
 
-export default async function Applications({ searchParams }: { searchParams: Promise<{ email?: string; applied?: string }> }) {
+export default async function Applications({ searchParams }: { searchParams: Promise<{ email?: string; applied?: string; next?: string; done?: string }> }) {
   const { v, c } = await myRecord();
   await keepRepliesFresh(v.id);
   const [apps, ready] = await Promise.all([applications({ company_id: v.company_id, candidate_id: c.id }), readyJobs(c, v.company_id)]);
-  const { email, applied } = await searchParams;
+  const { email, applied, next, done } = await searchParams;
+  const waiting = ready.filter((r) => r.url);
+  const upNext = next && waiting[0] ? { title: waiting[0].title, employer: waiting[0].employer, left: waiting.length } : undefined;
   return (
     <>
       <PageTitle title="Applications" intro="We find jobs and tailor your resume for each. You approve, the company form opens already filled, and you press Submit. Replies from companies show up here by themselves." />
-      <AppliedNote userId={v.id} app={apps.find((a) => a.id === applied)} />
+      <AppliedNote userId={v.id} app={apps.find((a) => a.id === applied)} next={upNext} />
+      {done && <p role="status" className={`${panel} mb-8 p-6 text-read font-bold`}>You have gone through all your matches. New ones appear here after the next search.</p>}
       <ReplyAlerts apps={apps} />
-      <h2 className="mb-4 text-section font-bold">Ready to approve</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-section font-bold">Ready to approve</h2>
+        {waiting.length > 0 && <a href="/api/go/next" className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Apply to all {waiting.length}, one by one</a>}
+      </div>
       {ready.length === 0
         ? <p className={`${panel} mb-10 p-6 text-slate`}>Nothing waiting. New matches appear here after each automatic search.</p>
         : <div className="mb-10"><ReadyList items={ready} /></div>}

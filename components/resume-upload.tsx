@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
 import { parseResume, saveProfile } from "@/app/actions";
+import { ProfileSummary, ReadingShow } from "@/components/resume-analysis";
 import { button, button2, input, label, panel } from "@/components/ui";
 
 const visas = ["", "US Citizen", "GC", "GC EAD", "H-1B", "H-4 EAD", "L-2 EAD", "OPT", "CPT", "TN", "Canadian PR/Citizen", "Other"];
@@ -47,7 +48,9 @@ export function ResumeUpload({ email }: { email: string }) {
 
   if (!parsed) {
     return (
-      <form ref={form} action={parse} className={`${panel} mx-auto max-w-2xl p-8`}>
+      <>
+      {busy && <ReadingShow fileName={fileName} />}
+      <form ref={form} action={parse} hidden={busy} className={`${panel} mx-auto max-w-2xl p-8`}>
         <label onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
           className={`block cursor-pointer rounded-panel border-2 border-dashed p-10 text-center transition-colors ${over ? "border-signal bg-mint" : "border-glow bg-mint/40 hover:bg-mint/70"}`}>
           <span className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-brand text-2xl font-bold" aria-hidden>+</span>
@@ -58,12 +61,14 @@ export function ResumeUpload({ email }: { email: string }) {
         {dropError && <p role="alert" className="mt-4 rounded-control bg-brick/10 px-3 py-2 font-semibold text-brick">{dropError}</p>}
         {result && "error" in result && <p role="alert" className="mt-4 rounded-control bg-brick/10 px-3 py-2 font-semibold text-brick">{result.error}</p>}
         <button className={`${button} mt-6 w-full py-3`} disabled={busy}>{busy ? "Reading your resume" : "Read my resume"}</button>
-        {busy && <p role="status" className="mt-3 text-center text-slate">The AI is reading your resume. This can take up to a minute.</p>}
       </form>
+      </>
     );
   }
   const p = parsed.profile;
   return (
+    <>
+    <ProfileSummary profile={p} flags={parsed.flags.length} />
     <div className="grid gap-6 xl:grid-cols-[1.1fr_1fr]">
       <form action={saveProfile} className={`${panel} space-y-6 p-6`}>
         <input type="hidden" name="profile" value={JSON.stringify(p)} />
@@ -102,5 +107,6 @@ export function ResumeUpload({ email }: { email: string }) {
           : <pre className="max-h-[75vh] overflow-auto whitespace-pre-wrap font-sans">{parsed.text}</pre>}
       </div>
     </div>
+    </>
   );
 }

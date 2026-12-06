@@ -81,7 +81,8 @@ export async function saveProfile(form: FormData) {
   after(() => findJobs(v, true));
   // New students are asked once to connect their email, so replies from companies are tracked for them.
   const [linked] = await q("select 1 from email_links where user_id=$1", [v.id]);
-  redirect(gmailReady() && !linked ? "/connect-email" : "/home");
+  const since = Date.now();
+  redirect(gmailReady() && !linked ? `/connect-email?since=${since}` : `/searching?since=${since}`);
 }
 
 export async function tailorResume(jobId: string): Promise<{ error?: string }> {

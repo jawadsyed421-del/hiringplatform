@@ -11,8 +11,9 @@ const points = [
   ["Read-only and private", "We only look at emails from companies you applied to, we keep only the subject line, and we never send or delete anything. Disconnect any time in Settings."],
 ];
 
-export default async function ConnectEmail() {
+export default async function ConnectEmail({ searchParams }: { searchParams: Promise<{ since?: string }> }) {
   await requireCandidate();
+  const next = `/searching?since=${Number((await searchParams).since) || Date.now()}`;
   return (
     <>
       <PageTitle title="One last step: connect your email" intro="Companies answer by email. Connect your Gmail so Bench Board can tell you when they reply." />
@@ -21,8 +22,8 @@ export default async function ConnectEmail() {
           {points.map(([t, d]) => <li key={t}><p className="font-bold">{t}</p><p className="text-slate">{d}</p></li>)}
         </ul>
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <a href="/api/email/connect?next=/home" className={button}>Connect Gmail</a>
-          <Link href="/home" className="font-semibold text-slate underline">Skip for now</Link>
+          <a href={`/api/email/connect?next=${encodeURIComponent(next)}`} className={button}>Connect Gmail</a>
+          <Link href={next} className="font-semibold text-slate underline">Skip for now</Link>
         </div>
       </section>
     </>

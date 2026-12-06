@@ -12,6 +12,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       });
     return true; // the answer comes later
   }
+  if (msg?.type === "submitted" && typeof msg.url === "string") {
+    // The company page said the application went through: log it, then go back to Bench Board for the next job.
+    (async () => {
+      const { candidates } = await api("candidates");
+      const { id } = await api("apply", { candidateId: candidates[0].id, url: msg.url, title: String(msg.title ?? "").slice(0, 300) });
+      const { server } = await chrome.storage.local.get("server");
+      await new Promise((r) => setTimeout(r, 3500));
+      if (_sender.tab?.id) await chrome.tabs.update(_sender.tab.id, { url: `${server}/applications?applied=${encodeURIComponent(id)}&next=1` });
+      reply({ ok: true });
+    })().catch(() => reply({ ok: false }));
+    return true;
+  }
   if (msg?.type === "connect" && typeof msg.server === "string" && typeof msg.code === "string") {
     chrome.storage.local.set({ server: msg.server, code: msg.code }).then(() => reply({ ok: true }));
     return true;

@@ -23,7 +23,7 @@ export function FinderStatus({ run, ready }: { run: Run | null; ready: number })
       <span aria-hidden className={`size-3 shrink-0 rounded-full ${running ? "animate-pulse bg-brand" : run?.status === "failed" ? "bg-brick" : "bg-signal"}`} />
       <div className="min-w-0 flex-1">
         {!run && <><p className="font-bold">Starting your job search</p><p className="text-slate">This page updates by itself.</p></>}
-        {running && <><p className="font-bold">{p!.step}</p><p className="text-slate">Working in the background. You can leave this page; we keep going.</p></>}
+        {running && <><p className="font-bold">{p!.step}</p><p className="text-slate">Working in the background. <a href="/searching" className="font-semibold text-ink underline">Watch it live</a></p></>}
         {run?.status === "done" && <>
           <p className="font-bold">{ready > 0 ? `${ready} job${ready === 1 ? "" : "s"} ready for you to approve` : "Search finished"}</p>
           <p className="text-slate">{p!.real ? `Found ${p!.found} new jobs, ${p!.matched} match your resume, tailored ${p!.tailored} resumes.` : `No new jobs fit your title right now, so we used the jobs already here: ${p!.matched} match your resume, tailored ${p!.tailored} resumes.`}
@@ -32,7 +32,7 @@ export function FinderStatus({ run, ready }: { run: Run | null; ready: number })
         {run?.status === "failed" && <><p className="font-bold text-brick">The search stopped</p><p className="text-slate">{p!.error}</p></>}
       </div>
       {ready > 0 && !running && <a href="/applications" className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Review and approve</a>}
-      {!waiting && <button type="button" className={button2} disabled={busy} onClick={() => start(async () => { await searchAgain(); router.refresh(); })}>{busy ? "Starting" : "Search again"}</button>}
+      {!waiting && <button type="button" className={button2} disabled={busy} onClick={() => start(async () => { const since = Date.now(); await searchAgain(); router.push(`/searching?since=${since}`); })}>{busy ? "Starting" : "Search again"}</button>}
     </section>
   );
 }

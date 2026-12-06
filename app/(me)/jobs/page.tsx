@@ -5,19 +5,30 @@ import { ScoreRing } from "@/components/score-ring";
 import { panel } from "@/components/ui";
 import { jobs, scored } from "@/lib/db/queries";
 import { myRecord } from "@/lib/me";
+import { readyJobs } from "@/lib/auto/ready";
 
 const modes = ["All", "Remote", "Hybrid", "Onsite"];
 
 /** Jobs from the live feeds link to the company's real application page; sample jobs do not. */
 const REAL = /^https:\/\/(boards\.greenhouse\.io|job-boards\.greenhouse\.io|jobs\.lever\.co|jobs\.ashbyhq\.com|www\.adzuna\.)/;
 
-export default async function Jobs({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+export default async function Jobs({ searchParams }: { searchParams: Promise<{ mode?: string; fresh?: string }> }) {
   const { v, c } = await myRecord();
-  const mode = (await searchParams).mode;
+  const { mode, fresh } = await searchParams;
+  const waiting = (await readyJobs(c, v.company_id)).filter((r) => r.url);
   const list = scored(c, await jobs(v.company_id)).filter((m) => !mode || mode === "All" || m.job.work_mode === mode);
   return (
     <>
       <PageTitle title="Jobs" intro="Found for you automatically and sorted by how well your resume matches. Hover the bar to see what each job asks for and where your resume shows it." />
+      {waiting.length > 0 && (
+        <section className={`${panel} ${fresh ? "rise border-l-8 border-l-brand" : ""} mb-6 flex flex-wrap items-center justify-between gap-4 p-6`}>
+          <div>
+            <p className="text-read font-bold">{fresh ? "Your search is done. " : ""}{waiting.length} of your best matches have a resume tailored and are ready to apply.</p>
+            <p className="text-slate">We open each company's form, the Chrome helper fills it, you check it and press Submit, then we open the next one.</p>
+          </div>
+          <a href="/api/go/next" className="rounded-full bg-ink px-6 py-3 font-semibold text-white hover:bg-black">Start applying</a>
+        </section>
+      )}
       <nav aria-label="Work mode" className="mb-6 flex flex-wrap gap-2">
         {modes.map((m) => {
           const on = (mode ?? "All") === m;

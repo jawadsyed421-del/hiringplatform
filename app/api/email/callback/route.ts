@@ -13,9 +13,9 @@ export async function GET(req: Request) {
   const jar = await cookies();
   const [state, next = "/settings"] = (jar.get("bb_email")?.value ?? "").split("|");
   jar.delete({ name: "bb_email", path: "/api/email" });
-  if (!state || url.searchParams.get("state") !== state) redirect(`${next}?email=failed`);
+  if (!state || url.searchParams.get("state") !== state) redirect(`${next}${next.includes("?") ? "&" : "?"}email=failed`);
   const code = url.searchParams.get("code");
-  if (!code) redirect(`${next}?email=declined`); // the student clicked Cancel at Google
+  if (!code) redirect(`${next}${next.includes("?") ? "&" : "?"}email=declined`); // the student clicked Cancel at Google
 
   let outcome = "connected";
   try {
@@ -32,5 +32,5 @@ export async function GET(req: Request) {
   } catch {
     outcome = "failed";
   }
-  redirect(`${next}?email=${outcome}`);
+  redirect(`${next}${next.includes("?") ? "&" : "?"}email=${outcome}`);
 }

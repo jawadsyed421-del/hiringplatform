@@ -21,10 +21,9 @@ function Card({ r }: { r: Ready }) {
       <div className="mt-4"><MatchSpectrum reqs={r.reqs} /></div>
       {gaps.length > 0 && <p className="mt-3 text-slate">Not shown in your resume yet: {gaps.join(", ")}. <a href={`/jobs/${r.job_id}`} className="font-semibold text-ink underline">Close the gap</a></p>}
       <div className="mt-5 flex flex-wrap gap-2">
-        {/* A real link, so the browser opens the company form in a new tab; the click also logs the application. */}
+        {/* Opens the company form; the helper fills it, and after Submit it brings the student back here for the next one. */}
         {r.url ? (
-          <a href={r.url} target="_blank" rel="noreferrer" aria-disabled={busy} onClick={() => start(() => approveApplication(r.job_id))}
-            className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Approve and apply</a>
+          <a href={`/api/go/${r.job_id}`} className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Approve and apply</a>
         ) : (
           <button type="button" disabled={busy} onClick={() => start(() => approveApplication(r.job_id))} className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white">Approve</button>
         )}

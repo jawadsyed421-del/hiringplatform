@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { after } from "next/server";
 import { disconnectEmail } from "@/app/actions";
+import { NextJob } from "@/components/next-job";
 import { button, button2, buttonGreen, panel } from "@/components/ui";
 import { q } from "@/lib/db/local";
 import type { Application } from "@/lib/db/queries";
@@ -68,7 +69,7 @@ export async function EmailPanel({ userId, next, result }: { userId: string; nex
 }
 
 /** Shown after "Log as applied" in the helper. */
-export async function AppliedNote({ userId, app }: { userId: string; app?: Application }) {
+export async function AppliedNote({ userId, app, next }: { userId: string; app?: Application; next?: { title: string; employer: string; left: number } }) {
   if (!app) return null;
   const [link] = await q("select 1 from email_links where user_id=$1", [userId]);
   return (
@@ -82,6 +83,7 @@ export async function AppliedNote({ userId, app }: { userId: string; app?: Appli
           {gmailReady() && <a href="/api/email/connect?next=/applications" className={`${button} mt-4`}>Connect Gmail</a>}
         </>
       )}
+      {next && <NextJob {...next} />}
     </section>
   );
 }
