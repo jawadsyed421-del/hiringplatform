@@ -10,7 +10,7 @@ import { button, button2, panel } from "@/components/ui";
 import { q } from "@/lib/db/local";
 import { applications, jobs, scored } from "@/lib/db/queries";
 import { myRecord } from "@/lib/me";
-import { ReplyAlerts, keepRepliesFresh } from "@/components/replies";
+import { CompanyMessages, ReplyAlerts, keepRepliesFresh } from "@/components/replies";
 
 /** The automatic job search keeps running after this page answers; online servers stop it after this many seconds. */
 export const maxDuration = 300;
@@ -57,6 +57,8 @@ export default async function Home() {
           ))}
         </dl>
       </div>
+
+      <CompanyMessages userId={v.id} candidateId={c.id} />
 
       <h2 className="mb-4 mt-12 text-section font-bold">Top matches for you</h2>
       <ul className="grid gap-4 md:grid-cols-2">

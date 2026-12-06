@@ -6,17 +6,19 @@ import { StatusSelect } from "@/components/status-select";
 import { panel } from "@/components/ui";
 import { applications } from "@/lib/db/queries";
 import { myRecord } from "@/lib/me";
-import { EmailPanel, ReplyAlerts, keepRepliesFresh } from "@/components/replies";
+import { AppliedNote, EmailPanel, ReplyAlerts, keepRepliesFresh } from "@/components/replies";
 
 export const maxDuration = 60; // reading new replies runs after the page has answered
 
-export default async function Applications({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+export default async function Applications({ searchParams }: { searchParams: Promise<{ email?: string; applied?: string }> }) {
   const { v, c } = await myRecord();
   await keepRepliesFresh(v.id);
   const [apps, ready] = await Promise.all([applications({ company_id: v.company_id, candidate_id: c.id }), readyJobs(c, v.company_id)]);
+  const { email, applied } = await searchParams;
   return (
     <>
       <PageTitle title="Applications" intro="We find jobs and tailor your resume for each. You approve, the company form opens already filled, and you press Submit. Replies from companies show up here by themselves." />
+      <AppliedNote userId={v.id} app={apps.find((a) => a.id === applied)} />
       <ReplyAlerts apps={apps} />
       <h2 className="mb-4 text-section font-bold">Ready to approve</h2>
       {ready.length === 0
@@ -48,7 +50,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
           </table>
         </div>
       )}
-      <div className="mt-10 max-w-3xl"><EmailPanel userId={v.id} next="/applications" result={(await searchParams).email} /></div>
+      <div className="mt-10 max-w-3xl"><EmailPanel userId={v.id} next="/applications" result={email} /></div>
     </>
   );
 }

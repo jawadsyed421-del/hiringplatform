@@ -10,7 +10,7 @@ export function ExtensionCode() {
   const [code, setCode] = useState("");
   return (
     <>
-      <button type="button" className={button} onClick={async () => setCode(withServer(await createExtensionCode()))}>Create connection code</button>
+      <button type="button" className={button} onClick={async () => setCode(withServer(await createExtensionCode(true)))}>Create connection code</button>
       {code && <input readOnly aria-label="Connection code" value={code} onFocus={(e) => e.target.select()} className={`${input} mt-3`} />}
     </>
   );

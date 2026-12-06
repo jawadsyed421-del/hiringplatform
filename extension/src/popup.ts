@@ -2,7 +2,7 @@ import { api } from "./api";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const say = (text: string) => { $("status").textContent = text; };
-let person = "";
+let me: { id: string; name: string } | null = null;
 
 type Helper = import("./content").Helper;
 
@@ -35,16 +35,12 @@ const run = (work: () => Promise<void>) => async () => {
   try { await work(); } catch (e) { say((e as Error).message); }
 };
 
+/** Each student's code belongs to them alone, so the helper always fills for that one person. */
 async function load() {
   const { candidates } = await api("candidates");
-  const list = $<HTMLSelectElement>("candidate");
-  const show = () => {
-    const term = $<HTMLInputElement>("search").value.toLowerCase();
-    list.replaceChildren(...candidates.filter((c: { name: string }) => c.name.toLowerCase().includes(term))
-      .map((c: { id: string; name: string }) => new Option(c.name, c.id)));
-  };
-  $("search").oninput = show;
-  show();
+  me = candidates[0] ?? null;
+  if (!me) throw new Error("Finish your profile in Bench Board first.");
+  $("who").textContent = `Signed in as ${me.name}`;
   $("connect").hidden = true;
   $("main").hidden = false;
 }
@@ -72,36 +68,28 @@ $("save-code").onclick = run(async () => {
 });
 
 $("fill").onclick = run(async () => {
-  person = $<HTMLSelectElement>("candidate").value;
   const read = await readPage();
   if (read.restricted) return say("This site does not allow autofill. Fill this form by hand.");
   say("Filling");
-  const { data, resume, warning } = await api("fill", { candidateId: person, url: read.url });
+  const { data, resume, warning } = await api("fill", { candidateId: me!.id, url: read.url });
   const results = await fillFrames(data, resume);
   $("fields").replaceChildren(...results.map((r) => {
     const li = document.createElement("li");
     li.className = r.state;
-    li.textContent = `${r.state === "filled" ? "Filled" : r.state === "check" ? "Check" : "Empty"}: ${r.label}`;
+    li.textContent = `${r.state === "filled" ? "Filled" : r.state === "check" ? "Check" : "Fill in yourself"}: ${r.label}`;
     return li;
   }));
-  $("log").hidden = false;
-  $<HTMLInputElement>("title").value = read.title;
-  say(warning ?? "Form filled. Review it, then click Submit yourself.");
-});
-
-$("save").onclick = run(async () => {
-  const read = await readPage();
-  if (!read.text) return say("Highlight the job description on the page, then click Save this job.");
-  say("Saving job");
-  const { score } = await api("save", { candidateId: $<HTMLSelectElement>("candidate").value, url: read.url,
-    title: $<HTMLInputElement>("title").value || read.title, employer: $<HTMLInputElement>("company").value, description: read.text });
-  say(`Job saved. Match score ${score}. Open Jobs in the app to tailor the resume.`);
+  say(warning ?? "Done. Fill in anything left, press the company's Submit button, then click Log as applied.");
 });
 
 $("log").onclick = run(async () => {
   const read = await readPage();
-  await api("apply", { candidateId: person, url: read.url, title: $<HTMLInputElement>("title").value, employer: $<HTMLInputElement>("company").value });
-  say("Logged as applied");
+  say("Saving");
+  const { id } = await api("apply", { candidateId: me!.id, url: read.url, title: read.title });
+  const { server } = await chrome.storage.local.get("server");
+  // Back to Bench Board, which confirms the application and watches for the company's reply.
+  await chrome.tabs.create({ url: `${server}/applications?applied=${encodeURIComponent(id)}` });
+  window.close();
 });
 
 load().catch(() => { $("connect").hidden = false; });

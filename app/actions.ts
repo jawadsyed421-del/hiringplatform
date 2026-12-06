@@ -133,13 +133,18 @@ export async function disconnectEmail() {
   revalidatePath("/settings");
 }
 
-/** A short-lived code for the Chrome extension. It only ever reads this candidate's own data. */
-export async function createExtensionCode(): Promise<string> {
+/**
+ * A long-lasting code for the Chrome helper: entered once (or handed over by itself while signed in), valid for a year.
+ * It only ever reads this student's own data. reset=true (Settings button) signs out every helper that had an older code.
+ */
+export async function createExtensionCode(reset = false): Promise<string> {
   const v = await requireCandidate();
   const code = randomBytes(24).toString("base64url");
-  await q("delete from extension_tokens where user_id=$1", [v.id]);
-  await q("insert into extension_tokens (company_id,user_id,token_hash,expires_at) values ($1,$2,$3, now() + interval '8 hours')",
+  if (reset) await q("delete from extension_tokens where user_id=$1", [v.id]);
+  await q("insert into extension_tokens (company_id,user_id,token_hash,expires_at) values ($1,$2,$3, now() + interval '365 days')",
     [v.company_id, v.id, createHash("sha256").update(code).digest("hex")]);
+  // One per browser the student uses; keep the 5 newest.
+  await q(`delete from extension_tokens where user_id=$1 and id not in (select id from extension_tokens where user_id=$1 order by expires_at desc limit 5)`, [v.id]);
   return code;
 }
 

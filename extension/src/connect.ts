@@ -1,11 +1,9 @@
-// Runs on the Bench Board site only. When the student is signed in, the site hands the helper a fresh code.
-// No copying and pasting: the student does nothing.
-const REFRESH = 4 * 60 * 60 * 1000; // codes last 8 hours; get a new one when half of that has passed
-
+// Runs on the Bench Board site only. If the helper has no code yet, the signed-in site hands it one.
+// The code lasts a year, so this normally happens once. The student does nothing.
 async function hello() {
-  const { server, connectedAt } = await chrome.storage.local.get(["server", "connectedAt"]);
-  const fresh = server === location.origin && typeof connectedAt === "number" && Date.now() - connectedAt < REFRESH;
-  window.postMessage({ source: "bench-board-helper", type: "hello", needsCode: !fresh }, location.origin);
+  const { server, code } = await chrome.storage.local.get(["server", "code"]);
+  const has = server === location.origin && typeof code === "string" && code.length > 0;
+  window.postMessage({ source: "bench-board-helper", type: "hello", needsCode: !has }, location.origin);
 }
 
 window.addEventListener("message", async (e) => {

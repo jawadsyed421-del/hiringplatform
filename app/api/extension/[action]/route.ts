@@ -66,9 +66,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   }
 
   if (action === "apply") {
-    const jobId = job?.id ?? await saveJob(v, { title: title || "Untitled job", employer: employer || new URL(url).hostname, location: "", description, url, source: "Saved from the extension", needs: [] });
-    await logApplication(v, c.id, jobId, version?.id ?? null, url);
-    return Response.json({ ok: true });
+    // A job we found ourselves keeps its name. Any other page: its title, and the company from the web address.
+    const site = new URL(url).hostname.replace(/^(www|jobs|careers|boards|job-boards|apply)\./, "").split(".")[0] ?? "";
+    const company = employer || job?.employer || site.charAt(0).toUpperCase() + site.slice(1);
+    const jobId = job?.id ?? await saveJob(v, { title: title.slice(0, 300) || "Untitled job", employer: company, location: "", description, url, source: "Saved from the extension", needs: [] });
+    const id = await logApplication(v, c.id, jobId, version?.id ?? null, url);
+    return Response.json({ ok: true, id });
   }
   return fail("Unknown request.", 404);
 }

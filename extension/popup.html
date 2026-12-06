@@ -1,27 +1,28 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-  body { width: 360px; margin: 0; padding: 16px; font: 14px/20px sans-serif; color: #15212C; background: #F6F7F9; }
-  input, select { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 6px; border: 1px solid #DCE1E7; border-radius: 6px; }
-  button { padding: 8px 12px; margin: 0 4px 8px 0; border: 0; border-radius: 6px; background: #0D7A74; color: #FFFFFF; font-weight: 600; }
+  body { width: 340px; margin: 0; padding: 16px; font: 14px/20px sans-serif; color: #15212C; background: #F6F7F9; }
+  input { width: 100%; box-sizing: border-box; margin: 4px 0 8px; padding: 6px; border: 1px solid #DCE1E7; border-radius: 6px; }
+  button { width: 100%; padding: 10px 12px; margin: 0 0 8px; border: 0; border-radius: 6px; background: #0D7A74; color: #FFFFFF; font-weight: 600; font-size: 14px; cursor: pointer; }
+  button.second { background: #FFFFFF; color: #0D7A74; border: 1px solid #0D7A74; }
   :focus-visible { outline: 2px solid #0D7A74; outline-offset: 2px; }
+  .small { color: #5B6773; font-size: 13px; }
   ul { padding: 0; list-style: none; max-height: 220px; overflow: auto; }
   li { padding: 4px 8px; border-left: 4px solid #0D7A74; background: #FFFFFF; margin-bottom: 2px; }
   li.check { border-color: #D9922E; } li.empty { border-color: #DCE1E7; }
 </style>
 <strong>Bench Board</strong>
+<p id="who" class="small"></p>
 <p id="status" role="status"></p>
 <div id="connect" hidden>
-  <label>Code from Settings in the app<input id="code" type="password"></label>
+  <p class="small">Open Bench Board in this browser and sign in. The helper connects by itself. Or paste the code from Settings once:</p>
+  <label>Code from Settings<input id="code" type="password"></label>
   <button id="save-code">Connect</button>
 </div>
 <div id="main" hidden>
-  <label>Search candidates<input id="search"></label>
-  <label>Candidate<select id="candidate"></select></label>
-  <label>Job title<input id="title"></label>
-  <label>Company<input id="company"></label>
-  <button id="fill">Fill this form</button><button id="save">Save this job</button>
+  <button id="fill">Fill this form</button>
   <ul id="fields"></ul>
-  <button id="log" hidden>Log as applied</button>
+  <p class="small">After you press the company's Submit button:</p>
+  <button id="log" class="second">Log as applied</button>
 </div>
 <script src="popup.js"></script>

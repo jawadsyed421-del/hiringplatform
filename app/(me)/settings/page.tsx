@@ -35,7 +35,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </ol>
           <details className="mt-8 rounded-control bg-paper p-5">
             <summary className="cursor-pointer font-semibold">The helper did not connect by itself?</summary>
-            <p className="mt-2 text-slate">Create a code, open the helper from the Chrome toolbar and paste it. The code works for 8 hours.</p>
+            <p className="mt-2 text-slate">Create a code, open the helper from the Chrome toolbar and paste it once. The helper remembers it. Creating a new code disconnects helpers that used an older one.</p>
             <div className="mt-3"><ExtensionCode /></div>
           </details>
           <p className="mt-6 text-slate">

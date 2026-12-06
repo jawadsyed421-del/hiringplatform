@@ -5,11 +5,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type === "pending" && typeof msg.url === "string") {
     api("pending", { url: msg.url })
       .then(reply)
-      .catch((e: Error & { status?: number }) => reply({ fill: false, expired: e.status === 401 }));
+      .catch(async (e: Error & { status?: number }) => {
+        // The code was replaced or removed: forget it, so the Bench Board site hands over a new one on the next visit.
+        if (e.status === 401) await chrome.storage.local.remove(["code"]);
+        reply({ fill: false, expired: e.status === 401 });
+      });
     return true; // the answer comes later
   }
   if (msg?.type === "connect" && typeof msg.server === "string" && typeof msg.code === "string") {
-    chrome.storage.local.set({ server: msg.server, code: msg.code, connectedAt: Date.now() }).then(() => reply({ ok: true }));
+    chrome.storage.local.set({ server: msg.server, code: msg.code }).then(() => reply({ ok: true }));
     return true;
   }
 });

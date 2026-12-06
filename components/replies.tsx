@@ -66,3 +66,56 @@ export async function EmailPanel({ userId, next, result }: { userId: string; nex
     </section>
   );
 }
+
+/** Shown after "Log as applied" in the helper. */
+export async function AppliedNote({ userId, app }: { userId: string; app?: Application }) {
+  if (!app) return null;
+  const [link] = await q("select 1 from email_links where user_id=$1", [userId]);
+  return (
+    <section role="status" className={`${panel} mb-8 border-l-8 border-l-signal p-6`}>
+      <p className="text-section font-bold">You applied for {app.job} at {app.employer}.</p>
+      {link ? (
+        <p className="mt-2 text-read text-slate">We are watching your Gmail. When {app.employer} replies, it shows up here and on Home, and if they invite you to interview, your interview prep is ready.</p>
+      ) : (
+        <>
+          <p className="mt-2 text-read text-slate">Connect your Gmail and we tell you when {app.employer} replies, with interview prep ready if they invite you.</p>
+          {gmailReady() && <a href="/api/email/connect?next=/applications" className={`${button} mt-4`}>Connect Gmail</a>}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Home: the latest messages companies sent, found in the student's Gmail. */
+export async function CompanyMessages({ userId, candidateId }: { userId: string; candidateId: string }) {
+  const [link] = await q<{ address: string }>("select address from email_links where user_id=$1", [userId]);
+  const mail = await q<{ id: string; job_id: string; employer: string; job: string; status: string; note: string; on: string }>(
+    `select e.id, j.id job_id, j.employer, j.title job, e.status::text status, e.note, to_char(e.at,'YYYY-MM-DD') "on"
+     from application_events e join applications a on a.id=e.application_id join jobs j on j.id=a.job_id
+     where a.candidate_id=$1 and e.source='email' order by e.at desc limit 6`, [candidateId]);
+  return (
+    <section className="mt-12">
+      <h2 className="mb-4 text-section font-bold">Messages from companies</h2>
+      {mail.length ? (
+        <ul className={`${panel} divide-y divide-rule`}>
+          {mail.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 p-5">
+              <div className="min-w-0">
+                <p className="font-bold">{m.employer} <span className="font-normal text-slate">about {m.job}</span></p>
+                <p className="text-slate"><span className="num">{m.on}</span> {m.note}</p>
+              </div>
+              {m.status === "interview" && <Link href={`/prep?job=${m.job_id}`} className={buttonGreen}>Prepare</Link>}
+            </li>
+          ))}
+        </ul>
+      ) : link ? (
+        <p className={`${panel} p-6 text-slate`}>No replies yet. We check {link.address} for messages from the companies you applied to.</p>
+      ) : (
+        <div className={`${panel} p-6`}>
+          <p className="text-slate">Connect your Gmail and replies from companies (interview invitations, offers, rejections) show up here by themselves.</p>
+          {gmailReady() ? <a href="/api/email/connect?next=/home" className={`${button} mt-4`}>Connect Gmail</a> : <p className="mt-2 text-slate">Coming soon.</p>}
+        </div>
+      )}
+    </section>
+  );
+}
