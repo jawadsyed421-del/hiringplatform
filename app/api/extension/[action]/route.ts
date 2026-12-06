@@ -4,6 +4,7 @@ import { z } from "zod";
 import { q } from "@/lib/db/local";
 import type { Viewer } from "@/lib/auth";
 import { audit, candidates, jobs, logApplication, saveJob, scored } from "@/lib/db/queries";
+import { jobKey } from "@/lib/job-key";
 import { readNeeds } from "@/lib/jobs-needs";
 import { resumePdf } from "@/lib/resume/pdf";
 import { buildResume, type Resume } from "@/lib/tailor";
@@ -13,7 +14,6 @@ const Body = z.object({
   title: z.string().max(300).default(""), employer: z.string().max(200).default(""), description: z.string().max(20000).default(""),
 });
 const fail = (error: string, status: number) => Response.json({ error }, { status });
-const noQuery = (url: string) => url.split(/[?#]/)[0]!;
 
 /** The code belongs to one account. A candidate's code only ever reaches that candidate's own record. */
 async function allowed(req: Request): Promise<Viewer | null> {
@@ -40,7 +40,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   const { candidateId, url, title, employer, description } = body.data;
   const [c] = /^[0-9a-f-]{36}$/i.test(candidateId) ? await visible(v, candidateId) : [];
   if (!c) return fail("Candidate not found.", 404);
-  const job = (await jobs(v.company_id)).find((j) => j.apply_url && noQuery(j.apply_url) === noQuery(url));
+  const key = jobKey(url);
+  const job = (await jobs(v.company_id)).find((j) => j.apply_url && jobKey(j.apply_url) === key);
   const [version] = job
     ? await q<{ id: string; content: Resume }>("select id, content from resume_versions where candidate_id=$1 and job_id=$2 order by created_at desc limit 1", [c.id, job.id])
     : [];

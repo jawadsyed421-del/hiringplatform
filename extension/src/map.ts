@@ -11,7 +11,7 @@ export type Key = "first_name" | "last_name" | "full_name" | "email" | "phone" |
 const rules: [Key, RegExp][] = [
   // Diversity questions come first so they are never filled by another rule.
   ["private", /gender|\bsex\b|race|ethnic|hispanic|veteran|disabilit|date of birth|\bssn\b|social (security|insurance)|password/],
-  ["sponsorship", /sponsor/],
+  ["sponsorship", /sponsor|requir\w*.*(work authori[sz]ation|visa)/],
   ["authorized", /(authori[sz]ed|eligible|legally).*work|work authori[sz]ation/],
   ["relocate", /relocat/],
   ["years", /years?.*experience|experience.*years?/],

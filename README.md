@@ -41,7 +41,8 @@ SUPER_ADMIN_PASSWORD=
 1. `npm run build:extension`
 2. In Chrome open `chrome://extensions` and turn on Developer mode.
 3. Click Load unpacked and choose the `extension/dist` folder.
-4. In the app open Settings, click Create extension code, and paste it into the extension.
+4. In the app open Settings, click Create connection code, and paste it into the extension. The code tells the helper which Bench Board to use (this computer or the online site). For the online site Chrome asks once for permission.
+5. On Greenhouse, Lever and Ashby application pages the helper attaches the resume made for that job, fills the boxes it is sure about, and marks the rest in orange (pick lists such as Country, and questions only the student can answer). It never presses Submit. It does not work on LinkedIn, Indeed or Glassdoor.
 
 ## Keys (`.env.local`)
 Never paste keys into a chat or commit them.

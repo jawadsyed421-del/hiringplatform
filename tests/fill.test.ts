@@ -50,3 +50,89 @@ describe("form filling", () => {
     expect(r.results.some((x) => /gender/i.test(x.label))).toBe(false);
   });
 });
+
+// Hand-written imitations of how the three job sites lay out their forms (see the comment at the top).
+const resume = { name: "Testy-McExample-resume.pdf", base64: btoa("%PDF-1.4 practice") };
+const citizen: FillData = { ...data, visa: "US Citizen", linkedin: "https://linkedin.com/in/testy-example" };
+
+const lever = `
+  <ul><li class="application-question"><div class="application-label">Resume/CV</div><input type="file" id="resume-upload-input" name="resume"></li>
+  <li class="application-question"><div class="application-label">Full name</div><div class="application-field"><input name="name" type="text"></div></li>
+  <li class="application-question"><div class="application-label">Email</div><div class="application-field"><input name="email" type="email"></div></li>
+  <li class="application-question"><div class="application-label">LinkedIn URL</div><div class="application-field"><input name="urls[LinkedIn]"></div></li>
+  <li class="application-question"><div class="application-label">Would you now or in the future require work authorization to work in the US?</div>
+    <div class="application-field"><label><input type="radio" name="cards[abc][field0]" value="Yes">Yes</label><label><input type="radio" name="cards[abc][field0]" value="No">No</label></div></li>
+  <li class="application-question"><div class="application-label">Why do you want to work here?</div><div class="application-field"><textarea name="cards[abc][field1]"></textarea></div></li></ul>`;
+
+const greenhouse = `
+  <label for="first_name">First Name</label><input id="first_name"><label for="last_name">Last Name</label><input id="last_name">
+  <label for="email">Email</label><input id="email"><label for="question_101">LinkedIn Profile</label><input id="question_101" aria-label="LinkedIn Profile">
+  <label for="resume">Resume/CV</label><input type="file" id="resume" class="visually-hidden">
+  <label for="cover_letter">Cover Letter</label><input type="file" id="cover_letter">
+  <label for="country" id="country-label">Country</label><input id="country" class="select__input" role="combobox" aria-labelledby="country-label">`;
+
+const ashby = `
+  <input type="file">
+  <div class="_fieldEntry_x"><label for="_systemfield_name">Full Name</label><input id="_systemfield_name" name="_systemfield_name"></div>
+  <div class="_fieldEntry_x"><label for="_systemfield_email">Email</label><input id="_systemfield_email" type="email"></div>
+  <div class="_fieldEntry_x"><label for="p1">Phone</label><input id="p1" type="tel"></div>
+  <div class="_fieldEntry_x"><label>Location</label><input role="combobox"></div>
+  <div class="_fieldEntry_x"><label for="_systemfield_resume">Resume</label><input type="file" id="_systemfield_resume"></div>
+  <fieldset class="_fieldEntry_x"><label>Gender</label>
+    <input type="radio" id="g-0" name="g"><label for="g-0">Male</label><input type="radio" id="g-1" name="g"><label for="g-1">Female</label></fieldset>`;
+
+const fill = (html: string, who: FillData) => {
+  const dom = new JSDOM(`<form>${html}<button type="submit">Submit</button></form>`);
+  const w = dom.window as unknown as Record<string, unknown>;
+  for (const k of ["Event", "File", "DataTransfer"]) (globalThis as Record<string, unknown>)[k] = w[k];
+  // JSDOM has no DataTransfer; a tiny stand-in lets the attach step run like it does in Chrome.
+  if (!w.DataTransfer) (globalThis as Record<string, unknown>).DataTransfer = class { files: File[] = []; items = { add: (f: File) => this.files.push(f) }; };
+  const doc = dom.window.document;
+  for (const input of Array.from(doc.querySelectorAll<HTMLInputElement>("input[type=file]")))
+    Object.defineProperty(input, "files", { configurable: true, writable: true, value: [] });
+  let submitted = 0, clicked = 0;
+  doc.addEventListener("submit", () => submitted++);
+  doc.addEventListener("click", () => clicked++);
+  const results = fillPage(doc, who, resume);
+  const $ = <T extends Element = HTMLInputElement>(sel: string) => doc.querySelector(sel) as unknown as T;
+  return { results, $, touched: () => submitted + clicked };
+};
+
+describe("job site forms", () => {
+  it("Lever: attaches the resume, fills the boxes, reads questions from the label above them", () => {
+    const r = fill(lever, citizen);
+    expect(r.results[0]).toEqual({ label: "Resume attached", state: "filled" });
+    expect((r.$("#resume-upload-input") as unknown as { files: File[] }).files[0]!.name).toBe(resume.name);
+    expect(r.$("[name=name]").value).toBe("Testy McExample");
+    expect(r.$("[name=email]").value).toBe("testy@example.com");
+    expect(r.$("[name='urls[LinkedIn]']").value).toBe(citizen.linkedin);
+    // A US citizen does not need work authorization: the answer is No, not Yes.
+    expect(r.$<HTMLInputElement>("input[value=No]").checked).toBe(true);
+    expect(r.$<HTMLInputElement>("input[value=Yes]").checked).toBe(false);
+    expect(r.results.find((x) => /why do you want/i.test(x.label))?.state).toBe("empty");
+    expect(r.touched()).toBe(0);
+  });
+
+  it("Greenhouse: fills names, attaches only the resume, leaves pick lists to the student", () => {
+    const r = fill(greenhouse, citizen);
+    expect(r.$("#first_name").value).toBe("Testy");
+    expect(r.$("#last_name").value).toBe("McExample");
+    expect(r.$("#question_101").value).toBe(citizen.linkedin);
+    expect((r.$("#resume") as unknown as { files: File[] }).files).toHaveLength(1);
+    expect((r.$("#cover_letter") as unknown as { files: File[] }).files).toHaveLength(0);
+    expect(r.$("#country").value).toBe("");
+    expect(r.results.find((x) => /country/i.test(x.label))?.state).toBe("check");
+    expect(r.touched()).toBe(0);
+  });
+
+  it("Ashby: uses the resume box (not the 'autofill from resume' box) and skips diversity questions", () => {
+    const r = fill(ashby, citizen);
+    expect((r.$("input[type=file]:not([id])") as unknown as { files: File[] }).files).toHaveLength(0);
+    expect((r.$("#_systemfield_resume") as unknown as { files: File[] }).files).toHaveLength(1);
+    expect(r.$("#_systemfield_name").value).toBe("Testy McExample");
+    expect(r.$("#p1").value).toBe("5550100101");
+    expect(r.$("[role=combobox]").value).toBe("");
+    expect(r.results.some((x) => /gender/i.test(x.label))).toBe(false);
+    expect(r.touched()).toBe(0);
+  });
+});
