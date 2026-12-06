@@ -87,8 +87,11 @@ $("log").onclick = run(async () => {
   say("Saving");
   const { id } = await api("apply", { candidateId: me!.id, url: read.url, title: read.title });
   const { server } = await chrome.storage.local.get("server");
-  // Back to Bench Board, which confirms the application and watches for the company's reply.
-  await chrome.tabs.create({ url: `${server}/applications?applied=${encodeURIComponent(id)}` });
+  // Same tab: the next company's form when applying to all, otherwise Bench Board's "you applied" page.
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const url = `${server}/api/go/after?id=${encodeURIComponent(id)}`;
+  if (tab?.id) await chrome.tabs.update(tab.id, { url });
+  else await chrome.tabs.create({ url });
   window.close();
 });
 

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Curtain } from "@/components/curtain";
+import { HowItWorks } from "@/components/how-it-works";
 import { Logo } from "@/components/logo";
 import { MatchSpectrum } from "@/components/match-spectrum";
 import { ScoreRing } from "@/components/score-ring";
@@ -21,16 +23,11 @@ const features = [
   ["Fill applications faster", "The Chrome extension fills your name, contact details and resume on the form. You read it and press submit yourself."],
 ];
 
-const steps = [
-  ["Create your account", "Your data is yours. Nobody else who signs up can see it."],
-  ["Upload your resume", "PDF or Word. We read it and fill your profile, and flag anything worth a second look."],
-  ["Pick jobs and apply", "Start with your best matches, tailor, practise, and track every application in one place."],
-];
-
 export default async function Landing() {
   const signedIn = Boolean(await anyViewer());
   return (
     <div className="overflow-x-clip">
+      <Curtain />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 rounded-full border border-rule bg-surface/80 p-1 shadow-card backdrop-blur md:flex">
@@ -99,18 +96,7 @@ export default async function Landing() {
           </div>
         </section>
 
-        <section id="how" className="mx-auto max-w-6xl px-5 py-16">
-          <h2 className="text-page font-extrabold">Three steps to your first application</h2>
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {steps.map(([t, d], i) => (
-              <li key={t} className="border-t-2 border-ink pt-5">
-                <span className="num text-score font-extrabold text-signal">{i + 1}</span>
-                <h3 className="mt-2 text-section font-bold">{t}</h3>
-                <p className="mt-2 text-read text-slate">{d}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <HowItWorks />
 
         <section className="mx-auto max-w-6xl px-5 pb-20">
           <div className="glow overflow-hidden rounded-[28px] bg-ink px-8 py-14 text-white md:px-14">

@@ -15,7 +15,9 @@ import { CompanyMessages, ReplyAlerts, keepRepliesFresh } from "@/components/rep
 /** The automatic job search keeps running after this page answers; online servers stop it after this many seconds. */
 export const maxDuration = 300;
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ finished?: string }> }) {
+  const { finished } = await searchParams;
+  const sent = Number(finished);
   const { v, c } = await myRecord();
   const [list, apps, [prep]] = await Promise.all([
     jobs(v.company_id), applications({ company_id: v.company_id, candidate_id: c.id }),
@@ -39,6 +41,12 @@ export default async function Home() {
         <Link href="/jobs" className={button}>See all jobs</Link>
       </PageTitle>
 
+      {sent > 0 && (
+        <section role="status" className={`${panel} mb-8 border-l-8 border-l-signal p-6`}>
+          <p className="text-section font-bold">Done. You sent {sent} application{sent === 1 ? "" : "s"} in a row.</p>
+          <p className="mt-2 text-read text-slate">When a company replies in your Gmail, it shows up below. If one invites you to interview, your prep is ready.</p>
+        </section>
+      )}
       <ReplyAlerts apps={apps} />
       <FinderStatus run={run} ready={ready.length} />
 

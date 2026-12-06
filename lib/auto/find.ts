@@ -88,29 +88,39 @@ export async function findJobs(v: CandidateViewer, force = false) {
     const remote = c.remote_preference === "Remote";
     const title = c.title || c.profile.experience[0]?.title || c.profile.skills[0]?.name || "";
     const seen = new Set<string>();
-    const keep = async (p: Posting, source: string) => {
-      if (seen.has(p.url)) return;
-      seen.add(p.url);
-      await saveFound(v, p, source);
+    // Saved 10 at a time instead of one by one.
+    const keepAll = async (list: (Posting & { source?: string })[], source?: string) => {
+      const fresh = list.filter((p) => !seen.has(p.url) && seen.add(p.url));
+      for (let i = 0; i < fresh.length; i += 10) await Promise.all(fresh.slice(i, i + 10).map((p) => saveFound(v, p, source ?? p.source ?? "Job board")));
     };
     const boards = await searchBoards({
       titles: [...new Set([c.title, ...c.profile.experience.slice(0, 2).map((e) => e.title)].filter((t): t is string => Boolean(t?.trim())))],
       skills: c.profile.skills.slice(0, 10).map((s) => s.name), city: c.city, region: c.region, remoteOnly: remote,
       country: c.rate_currency === "CAD" ? "ca" : c.rate_currency === "USD" ? "us" : null,
     }, 30).catch(() => ({ jobs: [], failed: -1 }));
-    for (const p of boards.jobs) await keep(p, p.source);
+    await keepAll(boards.jobs);
     if (adzunaReady()) {
       const where = remote ? "" : [c.city, c.region].filter(Boolean).join(", ");
       const skills = c.profile.skills.slice(0, 2).map((s) => s.name).join(" ");
       const searches = [[`${title}${remote ? " remote" : ""}`, where], [`${skills}${remote ? " remote" : ""}`, where]].filter(([w]) => w!.trim());
       for (const [what, place] of searches) {
-        for (const p of await searchAdzuna(what!, place!, 30).catch(() => [])) await keep(p, "Adzuna");
+        await keepAll(await searchAdzuna(what!, place!, 30).catch(() => []), "Adzuna");
       }
     }
     progress.found = seen.size;
     progress.real = seen.size > 0;
     progress.step = "Reading what each job asks for";
     await save();
+
+    // Scores every job read so far and saves the good ones, so matches appear while the rest are still being read.
+    const scoreNow = async () => {
+      const list = scored(c, (await jobs(v.company_id)).filter((j) => j.needs.length > 0)).filter((m) => m.score >= KEEP_ABOVE).slice(0, 30);
+      await Promise.all(list.map((m) => q(
+        `insert into matches (company_id,candidate_id,job_id,score,details) values ($1,$2,$3,$4,$5)
+         on conflict (candidate_id,job_id) do update set score=excluded.score, details=excluded.details`,
+        [v.company_id, c.id, m.job.id, m.score, JSON.stringify({ requirements: m.reqs })])));
+      progress.matched = list.length;
+    };
 
     // 2. Read the requirements of jobs that do not have them yet, 6 ads per AI call, for up to READ_FOR.
     if (aiReady()) {
@@ -119,7 +129,7 @@ export async function findJobs(v: CandidateViewer, force = false) {
          where j.company_id=$1 and j.status='open' and not exists (select 1 from job_requirements r where r.job_id=j.id)
          order by j.posted_on desc nulls last limit 48`, [v.company_id]);
       const names = c.profile.skills.map((s) => s.name);
-      // Groups of 6 ads, 4 groups at a time: fast enough to finish inside the time limit of an online server.
+      // Groups of 6 ads, 6 groups at a time: fast enough to finish inside the time limit of an online server.
       const groups: (typeof unread)[] = [];
       for (let i = 0; i < unread.length; i += 6) groups.push(unread.slice(i, i + 6).map((j) => ({ ...j, text: adFocus(j.text) })));
       const read = async (part: typeof unread) => {
@@ -130,13 +140,14 @@ export async function findJobs(v: CandidateViewer, force = false) {
           if (!part.some((x) => x.id === j.id)) continue; // ignore ids the AI made up
           await q("insert into job_requirements (company_id,job_id,data) values ($1,$2,$3)", [v.company_id, j.id, JSON.stringify({ needs: j.needs.map((n) => [n.label, n.must]) })]);
         }
+        if (out) { await scoreNow(); await save(); }
       };
-      // Up to 4 groups at a time; a new group only starts while there is time to finish it.
+      // Up to 6 groups at a time; a new group only starts while there is time to finish it.
       let next = 0;
       const worker = async () => {
         while (next < groups.length && left(READ_FOR) > 30_000) await read(groups[next++]!);
       };
-      await within(Promise.all([worker(), worker(), worker(), worker()]), left(READ_FOR));
+      await within(Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]), left(READ_FOR));
       const [rest] = await q<{ n: number }>(
         `select count(*)::int n from jobs j where j.company_id=$1 and j.status='open'
            and not exists (select 1 from job_requirements r where r.job_id=j.id)`, [v.company_id]);
@@ -146,14 +157,7 @@ export async function findJobs(v: CandidateViewer, force = false) {
     // 3. Score every open job against this resume and remember the good ones.
     progress.step = "Scoring jobs against your resume";
     await save();
-    const list = scored(c, (await jobs(v.company_id)).filter((j) => j.needs.length > 0)).filter((m) => m.score >= KEEP_ABOVE).slice(0, 30);
-    for (const m of list) {
-      await q(
-        `insert into matches (company_id,candidate_id,job_id,score,details) values ($1,$2,$3,$4,$5)
-         on conflict (candidate_id,job_id) do update set score=excluded.score, details=excluded.details`,
-        [v.company_id, c.id, m.job.id, m.score, JSON.stringify({ requirements: m.reqs })]);
-    }
-    progress.matched = list.length;
+    await scoreNow();
 
     // 4. Tailor a resume for the best matches that do not have one yet.
     if (aiReady()) {

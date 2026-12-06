@@ -18,8 +18,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
       const { candidates } = await api("candidates");
       const { id } = await api("apply", { candidateId: candidates[0].id, url: msg.url, title: String(msg.title ?? "").slice(0, 300) });
       const { server } = await chrome.storage.local.get("server");
-      await new Promise((r) => setTimeout(r, 3500));
-      if (_sender.tab?.id) await chrome.tabs.update(_sender.tab.id, { url: `${server}/applications?applied=${encodeURIComponent(id)}&next=1` });
+      await new Promise((r) => setTimeout(r, 2000));
+      if (_sender.tab?.id) await chrome.tabs.update(_sender.tab.id, { url: `${server}/api/go/after?id=${encodeURIComponent(id)}` });
       reply({ ok: true });
     })().catch(() => reply({ ok: false }));
     return true;

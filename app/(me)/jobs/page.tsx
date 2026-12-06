@@ -26,7 +26,7 @@ export default async function Jobs({ searchParams }: { searchParams: Promise<{ m
             <p className="text-read font-bold">{fresh ? "Your search is done. " : ""}{waiting.length} of your best matches have a resume tailored and are ready to apply.</p>
             <p className="text-slate">We open each company's form, the Chrome helper fills it, you check it and press Submit, then we open the next one.</p>
           </div>
-          <a href="/api/go/next" className="rounded-full bg-ink px-6 py-3 font-semibold text-white hover:bg-black">Start applying</a>
+          <a href="/api/go/next?run=1" className="rounded-full bg-ink px-6 py-3 font-semibold text-white hover:bg-black">Start applying</a>
         </section>
       )}
       <nav aria-label="Work mode" className="mb-6 flex flex-wrap gap-2">

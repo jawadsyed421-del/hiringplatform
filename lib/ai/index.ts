@@ -19,7 +19,10 @@ export async function generateJSON<S extends z.ZodType>(
 ): Promise<z.output<S>> {
   if (!aiReady()) throw new Error("AI is not set up. Fill the AI lines in .env.local and restart.");
   const client = new OpenAI({ baseURL: process.env.AI_BASE_URL, apiKey: process.env.AI_API_KEY, timeout: 120_000, maxRetries: 1 });
-  const base = { model: process.env.AI_MODEL!, temperature: 0.2, max_tokens: 8000 };
+  // NVIDIA's models "think" before answering by default; for reading and writing JSON that only adds waiting.
+  // Turned off unless AI_THINKING=on. Other providers do not get this setting.
+  const noThink = /nvidia/i.test(process.env.AI_BASE_URL ?? "") && process.env.AI_THINKING !== "on";
+  const base = { model: process.env.AI_MODEL!, temperature: 0.2, max_tokens: 8000, ...(noThink ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let talk = messages;
   let problem = "";
   for (let attempt = 0; attempt < 2; attempt++) {

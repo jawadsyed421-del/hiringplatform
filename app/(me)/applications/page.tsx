@@ -25,7 +25,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       <ReplyAlerts apps={apps} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-section font-bold">Ready to approve</h2>
-        {waiting.length > 0 && <a href="/api/go/next" className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Apply to all {waiting.length}, one by one</a>}
+        {waiting.length > 0 && <a href="/api/go/next?run=1" className="rounded-full bg-ink px-5 py-2.5 font-semibold text-white hover:bg-black">Apply to all {waiting.length}, one by one</a>}
       </div>
       {ready.length === 0
         ? <p className={`${panel} mb-10 p-6 text-slate`}>Nothing waiting. New matches appear here after each automatic search.</p>
