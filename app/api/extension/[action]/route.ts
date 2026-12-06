@@ -35,7 +35,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ action: 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const v = await allowed(req);
   if (!v) return fail("The code is wrong or expired. Create a new one in Settings.", 401);
-  const body = Body.safeParse(await req.json().catch(() => null));
+  const raw = await req.json().catch(() => null);
+  const { action } = await params;
+  if (action === "pending") return pending(v, raw);
+  const body = Body.safeParse(raw);
   if (!body.success) return fail("Open a job page and choose a candidate first.", 400);
   const { candidateId, url, title, employer, description } = body.data;
   const [c] = /^[0-9a-f-]{36}$/i.test(candidateId) ? await visible(v, candidateId) : [];
@@ -45,21 +48,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   const [version] = job
     ? await q<{ id: string; content: Resume }>("select id, content from resume_versions where candidate_id=$1 and job_id=$2 order by created_at desc limit 1", [c.id, job.id])
     : [];
-  const { action } = await params;
 
   if (action === "fill") {
-    const resume = version?.content ?? buildResume(
-      { name: c.full_name, email: c.email ?? "", phone: c.phone ?? "", location: [c.city, c.region].filter(Boolean).join(", ") }, c.profile, [], null);
     await audit(v, "export", "candidates", c.id);
-    return Response.json({
-      data: {
-        fullName: c.full_name, email: c.email ?? "", phone: c.phone ?? "", linkedin: c.linkedin_url ?? "", city: c.city ?? "", region: c.region ?? "",
-        visa: c.visa_status ?? "", relocate: c.willing_to_relocate, rateAmount: c.rate_amount ? Number(c.rate_amount) : null, ratePeriod: c.rate_period,
-        notice: c.notice_period ?? "", skills: c.profile.skills, employer: c.profile.experience[0]?.employer ?? "", jobTitle: c.profile.experience[0]?.title ?? "",
-      },
-      resume: { name: `${c.full_name.replace(/[^A-Za-z0-9]+/g, "-")}-resume.pdf`, base64: Buffer.from(await resumePdf(resume)).toString("base64") },
-      warning: version ? null : "Form filled with the master resume. No tailored resume exists for this job. Review it, then click Submit yourself.",
-    });
+    return Response.json(await fillFor(c, version?.content ?? null));
   }
 
   if (action === "save") {
@@ -79,4 +71,43 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
     return Response.json({ ok: true });
   }
   return fail("Unknown request.", 404);
+}
+
+type Candidate = Awaited<ReturnType<typeof visible>>[number];
+
+/** What the helper types into the form, and the resume it attaches (the tailored one when there is one). */
+async function fillFor(c: Candidate, tailored: Resume | null) {
+  const resume = tailored ?? buildResume(
+    { name: c.full_name, email: c.email ?? "", phone: c.phone ?? "", location: [c.city, c.region].filter(Boolean).join(", ") }, c.profile, [], null);
+  return {
+    data: {
+      fullName: c.full_name, email: c.email ?? "", phone: c.phone ?? "", linkedin: c.linkedin_url ?? "", city: c.city ?? "", region: c.region ?? "",
+      visa: c.visa_status ?? "", relocate: c.willing_to_relocate, rateAmount: c.rate_amount ? Number(c.rate_amount) : null, ratePeriod: c.rate_period,
+      notice: c.notice_period ?? "", skills: c.profile.skills, employer: c.profile.experience[0]?.employer ?? "", jobTitle: c.profile.experience[0]?.title ?? "",
+    },
+    resume: { name: `${c.full_name.replace(/[^A-Za-z0-9]+/g, "-")}-resume.pdf`, base64: Buffer.from(await resumePdf(resume)).toString("base64") },
+    warning: tailored ? null : "Form filled with the master resume. No tailored resume exists for this job. Review it, then click Submit yourself.",
+  };
+}
+
+/**
+ * The helper asks this on every Greenhouse, Lever or Ashby page. It only gets an answer for a job the student
+ * approved in the app in the last 3 days. Otherwise it does nothing on that page.
+ */
+async function pending(v: Viewer, raw: unknown) {
+  const url = z.object({ url: z.string().url().max(2000) }).safeParse(raw);
+  if (!url.success || v.role !== "candidate") return Response.json({ fill: false });
+  const [c] = await visible(v);
+  if (!c) return Response.json({ fill: false });
+  const key = jobKey(url.data.url);
+  const apps = await q<{ id: string; job_id: string; apply_url: string | null; title: string; employer: string; version: string | null }>(
+    `select a.id, a.job_id, j.apply_url, j.title, j.employer, a.resume_version_id version from applications a join jobs j on j.id=a.job_id
+     where a.candidate_id=$1 and a.applied_on >= current_date - 3
+       and (a.helper_filled_at is null or a.helper_filled_at > now() - interval '30 minutes')`, [c.id]);
+  const app = apps.find((a) => a.apply_url && jobKey(a.apply_url) === key);
+  if (!app) return Response.json({ fill: false });
+  const [version] = app.version ? await q<{ content: Resume }>("select content from resume_versions where id=$1 and candidate_id=$2", [app.version, c.id]) : [];
+  await q("update applications set helper_filled_at = coalesce(helper_filled_at, now()) where id=$1", [app.id]);
+  await audit(v, "export", "candidates", c.id);
+  return Response.json({ fill: true, job: `${app.title} at ${app.employer}`, ...(await fillFor(c, version?.content ?? null)) });
 }

@@ -28,9 +28,10 @@ SUPER_ADMIN_PASSWORD=
 ## Show the demo
 1. Register, then drag your resume onto the upload box (PDF or Word). Check the fields marked "Check this", then save.
 2. The app now works on its own in the background: it searches jobs, reads what each asks for, scores them against the resume and tailors a resume for the 5 best. Home shows its progress.
-3. Applications, Ready to approve: click Approve and apply. The company page opens, the Chrome helper fills the form, the student presses Submit.
-4. On a job page, Raise your match: the student adds skills they really have; the score goes up.
-5. Interview prep: pick a waiting job to get tips for that company and 8 questions. Answer by typing or microphone (Chrome).
+3. Applications, Ready to approve: click Approve and apply. The company's form opens and fills itself (Chrome helper), with the resume made for that job attached. The student checks it and presses Submit.
+4. Replies: if the student connected Gmail (asked right after the resume is saved), interview invitations, offers and rejections from those companies update the application by themselves. An interview shows "Prepare for this interview" on Home and Applications.
+5. On a job page, Raise your match: the student adds skills they really have; the score goes up.
+6. Interview prep: pick a waiting job to get tips for that company and 8 questions. Answer by typing or microphone (Chrome).
 
 ## Real jobs
 - **Company career pages (no key needed).** Greenhouse, Lever and Ashby publish free official lists of every open job at the companies that use them. The app reads these for about 50 companies (Stripe, Airbnb, OpenAI, Notion, Spotify, Datadog and others), picks the jobs that fit each student's title, skills and country, and links straight to the company's own application page. Nothing about the student is sent. Add more companies with `JOB_BOARDS` (see `.env.example`).
@@ -41,8 +42,16 @@ SUPER_ADMIN_PASSWORD=
 1. `npm run build:extension`
 2. In Chrome open `chrome://extensions` and turn on Developer mode.
 3. Click Load unpacked and choose the `extension/dist` folder.
-4. In the app open Settings, click Create connection code, and paste it into the extension. The code tells the helper which Bench Board to use (this computer or the online site). For the online site Chrome asks once for permission.
-5. On Greenhouse, Lever and Ashby application pages the helper attaches the resume made for that job, fills the boxes it is sure about, and marks the rest in orange (pick lists such as Country, and questions only the student can answer). It never presses Submit. It does not work on LinkedIn, Indeed or Glassdoor.
+4. Sign in to the app in the same Chrome. The helper connects itself (Settings shows "installed and connected"). If it does not, Settings has a code to paste as a fallback.
+5. After Approve and apply, the helper fills Greenhouse, Lever and Ashby forms by itself, only for jobs the student approved in the last 3 days. It attaches the resume made for that job and marks in orange what it is not sure about (pick lists such as Country, questions only the student can answer). It never presses Submit. It does not run on LinkedIn, Indeed or Glassdoor.
+6. If the site gets its own domain name, add it to `host_permissions` and the first `content_scripts` entry in `extension/manifest.json`.
+
+## Track replies (Gmail)
+1. In Google Cloud console create a project, turn on the Gmail API, set up the OAuth consent screen (External, Testing) and add each student's Gmail as a test user (up to 100).
+2. Create an OAuth client ID (Web application) with the two redirect addresses from `.env.example`.
+3. Fill `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `EMAIL_TOKEN_KEY` and `CRON_SECRET` in `.env.local` and in Vercel, then redeploy.
+4. Email is sorted by fixed rules on our server; no email text goes to the AI service. Only the subject line is saved.
+5. More than 100 students: Google must review the app first (the Gmail read permission needs a security check).
 
 ## Keys (`.env.local`)
 Never paste keys into a chat or commit them.

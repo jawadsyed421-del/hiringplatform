@@ -1,18 +1,8 @@
+import { api } from "./api";
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const say = (text: string) => { $("status").textContent = text; };
 let person = "";
-
-async function api(path: string, body?: unknown) {
-  const { server, code } = await chrome.storage.local.get(["server", "code"]);
-  const res = await fetch(`${server}/api/extension/${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { authorization: `Bearer ${code}`, "content-type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  }).catch(() => { throw new Error("Cannot reach the app. Start it, then try again."); });
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error);
-  return json;
-}
 
 type Helper = import("./content").Helper;
 
@@ -76,7 +66,7 @@ $("save-code").onclick = run(async () => {
     const ok = await chrome.permissions.request({ origins: [`${server}/*`] });
     if (!ok) throw new Error("The helper needs permission to reach your Bench Board site. Click Connect again and choose Allow.");
   }
-  await chrome.storage.local.set({ server, code });
+  await chrome.storage.local.set({ server, code, connectedAt: Date.now() });
   await load();
   say("Connected");
 });

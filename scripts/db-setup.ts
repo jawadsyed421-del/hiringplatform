@@ -18,15 +18,17 @@ try {
     // Set up before: only add what is new. Both files are safe to run again; no data is removed.
     await db.query("begin");
     await db.query(readFileSync("supabase/migrations/0002_auto_apply.sql", "utf8"));
+    await db.query(readFileSync("supabase/migrations/0003_replies.sql", "utf8"));
     await db.query(LOGIN);
     await db.query("commit");
-    console.log("Database was already set up. Added the newer parts (automatic job search and login tables). Nothing was removed.");
+    console.log("Database was already set up. Added the newer parts (automatic job search, login tables, email replies). Nothing was removed.");
     process.exit(0);
   }
 
   await db.query("begin");
   await db.query(readFileSync("supabase/migrations/0001_schema.sql", "utf8"));
   await db.query(readFileSync("supabase/migrations/0002_auto_apply.sql", "utf8"));
+    await db.query(readFileSync("supabase/migrations/0003_replies.sql", "utf8"));
   await db.query(LOGIN);
   await seed(db);
 
@@ -38,7 +40,7 @@ try {
       [JSON.stringify({ sub: p.id, role: "authenticated" }), p.id]);
     await db.query("set local role authenticated");
     for (const t of tables) {
-      if (["job_queue", "local_credentials", "local_sessions"].includes(t)) continue; // server only
+      if (["job_queue", "local_credentials", "local_sessions", "email_links"].includes(t)) continue; // server only
       const leak = await db.query(`select count(*)::int n from ${t} where company_id <> $1`, [p.company_id]);
       if (leak.rows[0].n !== 0) throw new Error(`Isolation failed on ${t}`);
     }

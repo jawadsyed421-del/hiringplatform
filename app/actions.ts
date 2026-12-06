@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { gmailReady, revoke, unseal } from "@/lib/email/gmail";
 import { after } from "next/server";
 import { generateJSON } from "@/lib/ai";
 import { parsePrompt } from "@/lib/ai/prompts/parse.v1";
@@ -78,7 +79,9 @@ export async function saveProfile(form: FormData) {
   await audit(v, "update", "candidates", v.candidateId);
   // A new resume means new matches: search, score and tailor again in the background.
   after(() => findJobs(v, true));
-  redirect("/home");
+  // New students are asked once to connect their email, so replies from companies are tracked for them.
+  const [linked] = await q("select 1 from email_links where user_id=$1", [v.id]);
+  redirect(gmailReady() && !linked ? "/connect-email" : "/home");
 }
 
 export async function tailorResume(jobId: string): Promise<{ error?: string }> {
@@ -117,9 +120,17 @@ export async function setStatus(id: string, status: string) {
   if (!(statuses as readonly string[]).includes(status)) return;
   const done = await q<{ id: string }>("update applications set status=$1 where id=$2 and candidate_id=$3 returning id", [status, id, v.candidateId]);
   if (!done.length) return;
-  await q("insert into application_events (company_id,application_id,status) values ($1,$2,$3)", [v.company_id, id, status]);
+  await q("insert into application_events (company_id,application_id,status,source) values ($1,$2,$3,'student')", [v.company_id, id, status]);
   await audit(v, "update", "applications", id);
   revalidatePath("/applications");
+}
+
+/** Stops reading the student's email: the access is withdrawn at Google and the stored key is deleted. */
+export async function disconnectEmail() {
+  const v = await requireCandidate();
+  const [link] = await q<{ token_enc: string }>("delete from email_links where user_id=$1 returning token_enc", [v.id]);
+  if (link) await revoke(unseal(link.token_enc)).catch(() => {});
+  revalidatePath("/settings");
 }
 
 /** A short-lived code for the Chrome extension. It only ever reads this candidate's own data. */

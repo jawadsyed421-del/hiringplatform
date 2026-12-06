@@ -45,6 +45,7 @@ async function openLocal(): Promise<Runner> {
   }
   // Later migrations are written so they can run on every start.
   await db.exec(readFileSync("supabase/migrations/0002_auto_apply.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0003_replies.sql", "utf8"));
   return async (sql, params) => (await db.query(sql, params)).rows;
 }
 

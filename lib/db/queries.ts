@@ -75,13 +75,16 @@ export async function logApplication(v: Viewer, candidateId: string, jobId: stri
   return row!.id;
 }
 
-export type Application = { id: string; candidate_id: string; candidate: string; job_id: string; job: string; employer: string; applied_on: string; resume: string | null; status: string };
+export type Application = { id: string; candidate_id: string; candidate: string; job_id: string; job: string; employer: string; applied_on: string; resume: string | null; status: string;
+  /** The latest company reply found in the student's email, e.g. Invited to interview: "Next steps". */
+  news: string | null; news_on: string | null };
 
 export async function applications(scope: { company_id: string; candidate_id?: string; status?: string }) {
   return q<Application>(
     `select a.id, a.candidate_id, c.full_name candidate, a.job_id, j.title job, j.employer, to_char(a.applied_on,'YYYY-MM-DD') applied_on,
-       a.resume_version_id resume, a.status
+       a.resume_version_id resume, a.status, n.note news, to_char(n.at,'YYYY-MM-DD') news_on
      from applications a join candidates c on c.id=a.candidate_id join jobs j on j.id=a.job_id
+     left join lateral (select e.note, e.at from application_events e where e.application_id=a.id and e.source='email' order by e.at desc limit 1) n on true
      where a.company_id=$1 and ($2::text is null or a.candidate_id::text=$2) and ($3::text is null or a.status::text=$3)
      order by a.applied_on desc, j.title`, [scope.company_id, scope.candidate_id ?? null, scope.status ?? null]);
 }

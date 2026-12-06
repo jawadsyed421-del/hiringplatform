@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:setup": "tsx scripts/db-setup.ts",
-    "build:extension": "esbuild extension/src/popup.ts extension/src/content.ts --bundle --outdir=extension/dist && node -e \"for (const f of ['popup.html','manifest.json']) require('fs').copyFileSync('extension/'+f,'extension/dist/'+f)\""
+    "build:extension": "esbuild extension/src/popup.ts extension/src/content.ts extension/src/background.ts extension/src/connect.ts extension/src/auto.ts --bundle --outdir=extension/dist && node -e \"for (const f of ['popup.html','manifest.json']) require('fs').copyFileSync('extension/'+f,'extension/dist/'+f)\""
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

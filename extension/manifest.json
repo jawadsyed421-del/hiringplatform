@@ -1,16 +1,55 @@
 {
   "manifest_version": 3,
   "name": "Bench Board",
-  "version": "0.2.0",
-  "action": { "default_popup": "popup.html" },
-  "permissions": ["activeTab", "scripting", "storage"],
+  "version": "0.3.0",
+  "description": "Fills job application forms for jobs you approved in Bench Board, with the resume made for that job. You press Submit.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
   "host_permissions": [
     "http://localhost/*",
+    "https://hiringplatform-ten.vercel.app/*",
     "https://job-boards.greenhouse.io/*",
     "https://boards.greenhouse.io/*",
     "https://jobs.lever.co/*",
     "https://jobs.eu.lever.co/*",
     "https://jobs.ashbyhq.com/*"
   ],
-  "optional_host_permissions": ["https://*/*"]
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "https://hiringplatform-ten.vercel.app/*"
+      ],
+      "js": [
+        "connect.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://job-boards.greenhouse.io/*",
+        "https://boards.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://jobs.eu.lever.co/*",
+        "https://jobs.ashbyhq.com/*"
+      ],
+      "js": [
+        "auto.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
 }

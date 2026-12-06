@@ -22,3 +22,17 @@ export function jobKey(raw: string): string {
   }
   return `${host}${url.pathname.replace(/\/+$/, "")}`;
 }
+
+/** Lever and Ashby show the job ad first; the form is one page further. Approve opens the form itself. */
+export function formUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    const id = url.pathname.match(new RegExp(`^/[^/]+/${UUID}/?$`, "i"));
+    if (id && (host === "jobs.lever.co" || host === "jobs.eu.lever.co")) url.pathname = url.pathname.replace(/\/?$/, "/apply");
+    else if (id && host === "jobs.ashbyhq.com") url.pathname = url.pathname.replace(/\/?$/, "/application");
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}

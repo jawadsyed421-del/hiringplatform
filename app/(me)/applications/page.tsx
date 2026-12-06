@@ -6,13 +6,18 @@ import { StatusSelect } from "@/components/status-select";
 import { panel } from "@/components/ui";
 import { applications } from "@/lib/db/queries";
 import { myRecord } from "@/lib/me";
+import { EmailPanel, ReplyAlerts, keepRepliesFresh } from "@/components/replies";
 
-export default async function Applications() {
+export const maxDuration = 60; // reading new replies runs after the page has answered
+
+export default async function Applications({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
   const { v, c } = await myRecord();
+  await keepRepliesFresh(v.id);
   const [apps, ready] = await Promise.all([applications({ company_id: v.company_id, candidate_id: c.id }), readyJobs(c, v.company_id)]);
   return (
     <>
-      <PageTitle title="Applications" intro="We find jobs and tailor your resume for each. You approve, the company form opens, the Chrome helper fills it, and you press Submit." />
+      <PageTitle title="Applications" intro="We find jobs and tailor your resume for each. You approve, the company form opens already filled, and you press Submit. Replies from companies show up here by themselves." />
+      <ReplyAlerts apps={apps} />
       <h2 className="mb-4 text-section font-bold">Ready to approve</h2>
       {ready.length === 0
         ? <p className={`${panel} mb-10 p-6 text-slate`}>Nothing waiting. New matches appear here after each automatic search.</p>
@@ -27,7 +32,7 @@ export default async function Applications() {
       ) : (
         <div className={`${panel} overflow-x-auto`}>
           <table>
-            <thead><tr><th>Job</th><th>Company</th><th>Applied</th><th>Resume</th><th>Status</th></tr></thead>
+            <thead><tr><th>Job</th><th>Company</th><th>Applied</th><th>Resume</th><th>Status</th><th>Latest from the company</th></tr></thead>
             <tbody>
               {apps.map((a) => (
                 <tr key={a.id}>
@@ -36,12 +41,14 @@ export default async function Applications() {
                   <td className="num">{a.applied_on}</td>
                   <td>{a.resume ? <a className="font-semibold text-signal underline" href={`/api/resume/${a.resume}?format=pdf`}>PDF</a> : <span className="text-slate">Master resume</span>}</td>
                   <td><StatusSelect id={a.id} value={a.status} /></td>
+                  <td className="max-w-xs text-slate">{a.news ? <><span className="num">{a.news_on}</span> {a.news}</> : "No reply yet"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <div className="mt-10 max-w-3xl"><EmailPanel userId={v.id} next="/applications" result={(await searchParams).email} /></div>
     </>
   );
 }
