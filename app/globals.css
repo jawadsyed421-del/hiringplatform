@@ -78,8 +78,9 @@ tbody tr:last-child td { border-bottom: 0; }
 @keyframes open-left { to { transform: translateX(-101%); } }
 @keyframes open-right { to { transform: translateX(101%); } }
 @keyframes fade-out { to { opacity: 0; } }
-.talk { transform-origin: center; animation: talk .9s ease-in-out infinite; }
-.curtain-seam { transform-origin: center; animation: seam .45s 1.3s ease-out both; }
+.talk { transform-box: fill-box; transform-origin: center; animation: talk .9s ease-in-out infinite; }
+.curtain-seam { transform-origin: center; animation: seam .45s 1.3s ease-out both, fade-out .25s 1.8s forwards; }
+.curtain-seen .curtain { display: none; }
 .curtain-left { animation: open-left .9s 1.75s cubic-bezier(.7,0,.2,1) forwards; }
 .curtain-right { animation: open-right .9s 1.75s cubic-bezier(.7,0,.2,1) forwards; }
 .curtain-mark { animation: fade-out .3s 1.6s forwards; }

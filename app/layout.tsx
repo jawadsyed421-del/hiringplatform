@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Bench Board", description: "Upload y
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={font.variable}>
+    <html lang="en" className={font.variable} suppressHydrationWarning>
       <body className="font-sans">{children}</body>
     </html>
   );
